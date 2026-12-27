@@ -33,7 +33,7 @@
   const IC = { food:'M11 22v-6a8 8 0 0 1-7-8l1-1c4 0 7 3 7 7 0-5 2-9 7-11l1 1c0 6-3 10-7 12v6z', m: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 4v1.200c1.700.3 2.800 1.300 3 2.800h-2c-.2-.7-.9-1.200-2-1.200s-1.900.5-1.900 1.200c0 .8.9 1 2.400 1.300 2 .4 3.700 1 3.700 3 0 1.600-1.200 2.700-3.200 3V18.500h-2v-1.200c-1.900-.3-3.200-1.400-3.300-3.100h2.100c.1.900.9 1.400 2.200 1.400 1.200 0 2-.4 2-1.200 0-.9-1-1.100-2.500-1.400-1.900-.4-3.600-1-3.600-3 0-1.500 1.200-2.500 3.100-2.800V6z', p: 'M13 2L4 14h6l-1 8 10-13h-7z', o: 'M12 2C8 8 5.500 11.500 5.500 15a6.500 6.500 0 0 0 13 0C18.500 11.500 16 8 12 2z', c: 'M7 7h10v10H7zM9 2h2v3H9zM13 2h2v3h-2zM9 19h2v3H9zM13 19h2v3h-2zM2 9h3v2H2zM2 13h3v2H2zM19 9h3v2h-3zM19 13h3v2h-3z' }, ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${IC[k]}"/></svg>`, NM = { m: 'money', o: 'oil', c: 'chips' };
   const cost = c => `<span class="cost">${Object.entries(c).map(([k, v]) => `<em title="${NM[k]}">${ico(k)}${v}</em>`).join('')}</span>`, img = id => `style='background-image:${Sprites.css(BUILD[id]?.art || id)}'`;
   const pct = p => p > .95 ? 'over 95%' : p < .05 ? 'under 5%' : Math.round(p * 100) + '%';
-  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, EDGE = 120; let moved = 0, seen = { x: 0, y: 0, s: 1 }, D, base, P, Z, me = 'U', speed = 1, sel = null, dirty = true, geo = true, watching = null, acted = false, mode = null, place = -1, tab = 'units', times = 1, down = false;
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, EDGE = 120; let moved = 0, seen = { x: 0, y: 0, s: 1 }, D, base, P, Z, me = 'U', speed = 1, sel = null, dirty = true, geo = true, watching = null, acted = false, mode = null, place = -1, times = 1, down = false;
   const plan = { T: null, mix: {}, ring: null }, view = { x: 0, y: 0, s: 1 }, cv = $('#map'), g = cv.getContext('2d'), ov = $('#over'), og = ov.getContext('2d'), tok = new Map(), wb = new Map(), flips = [], bursts = [], shells = []; let vw = 0, vh = 0, dpr = 1, minS = .3, zp, landP, arcP, fillP, F1, F2, F3, F4, cutP, stripes;
   const sx = x => (x - view.x) * view.s + vw / 2, sy = y => (y - view.y) * view.s + vh / 2, wx = x => (x - vw / 2) / view.s + view.x, wy = y => (y - vh / 2) / view.s + view.y, name = i => P[i].n;
   const notices = [];
@@ -77,6 +77,30 @@
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = `${x}-${y}`; let t = tiles.get(k); if (!t) { t = new Image(); t.onload = () => { t.ok = 1; dirty = true; }; t.src = `map/${k}.webp`; } tiles.delete(k); tiles.set(k, t); if (t.ok) g.drawImage(t, x * w, y * h, w * t.naturalWidth / 1500, h * t.naturalHeight / 1587); }
     while (tiles.size > 12) tiles.delete(tiles.keys().next().value);
   }
+  function highlightProvince(scale) {
+    const province = P[place];
+    if (mode !== 'place' || !province) return;
+    const area = new Path2D(), boundary = new Path2D();
+    for (const zone of province.z) area.addPath(zp[zone]);
+    for (const [left,right,arc] of arcP) {
+      if ((Z[left].p === place) !== (Z[right].p === place)) boundary.addPath(arc);
+    }
+    g.save();
+    g.clip(landP, 'evenodd');
+    g.fillStyle = '#6fddff47';
+    g.fill(area,'evenodd');
+    g.lineJoin = g.lineCap = 'round';
+    g.lineWidth = 4 * scale;
+    g.strokeStyle = '#082a40';
+    g.stroke(boundary);
+    g.strokeStyle = '#b7f4ff';
+    g.lineWidth = 2 * scale;
+    g.stroke(boundary);
+    g.clip(area,'evenodd');
+    g.lineWidth = 4 * scale;
+    g.stroke(landP);
+    g.restore();
+  }
   function drawMap() {
     if (geo) borders(); dirty = false; const s = view.s * dpr, k = 1 / view.s; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b151c'; g.fillRect(0, 0, cv.width, cv.height); g.setTransform(s, 0, 0, s, (vw / 2 + EDGE) * dpr - view.x * s, (vh / 2 + EDGE) * dpr - view.y * s); g.imageSmoothingQuality = 'high'; g.drawImage(base, 0, 0, D.w, D.h); sharp();
     g.strokeStyle = '#ffffff14'; g.lineWidth = k; g.beginPath(); for (let l = -130; l <= 150; l += 10) { const x = W.xy(l, 30)[0]; g.moveTo(x, 0); g.lineTo(x, D.h); } for (let l = 10; l <= 60; l += 10) { const y = W.xy(0, l)[1]; g.moveTo(0, y); g.lineTo(D.w, y); } g.stroke();
@@ -86,6 +110,7 @@
     if (view.s > .9) { g.strokeStyle = '#ffffff40'; g.lineWidth = 1.2 * k; g.setLineDash([.1 * k, 4.500 * k]); for (const [l, r, p] of arcP) if (Z[l].p === Z[r].p && Z[l].o === Z[r].o) g.stroke(p); }
     g.setLineDash([]); g.strokeStyle = '#0a0c0d59'; g.lineWidth = 2.600 * k; g.stroke(F1); g.setLineDash([9 * k, 3.500 * k, .1 * k, 3.500 * k]); g.strokeStyle = '#ffffffa0'; g.lineWidth = 1.1 * k; g.stroke(F1); g.setLineDash([]);
     g.strokeStyle = '#0a0c0dd0'; g.lineWidth = 1.800 * k; g.stroke(F2); g.lineWidth = 3 * k; g.stroke(F3); if (view.s > .75) { g.lineCap = 'butt'; g.lineWidth = 2.200 * k; g.stroke(F4); g.strokeStyle = '#ffffffb8'; g.lineWidth = .9 * k; g.stroke(F4); } g.strokeStyle = '#ffffffe6'; g.lineWidth = 1.1 * k; g.stroke(F3); g.restore(); g.lineJoin = 'round'; g.strokeStyle = '#0a141a66'; g.lineWidth = 3 * k; g.stroke(landP); g.strokeStyle = '#dfe9ec59'; g.lineWidth = .8 * k; g.stroke(landP);
+    highlightProvince(k);
     if (mode === 'strike' || mode === 'air') { g.fillStyle = mode === 'air' ? '#080a0b4d' : '#080a0b73'; g.fillRect(0, 0, D.w, D.h); }
     g.setTransform(dpr, 0, 0, dpr, EDGE * dpr, EDGE * dpr); const far = view.s < .95; g.textAlign = 'center'; g.lineJoin = 'round';
     // Keep the urban texture on the coast and the name above the garrison.
@@ -93,7 +118,7 @@
     g.clip(landP, 'evenodd'); g.setTransform(dpr, 0, 0, dpr, EDGE*dpr, EDGE*dpr);
     const near = view.s >= NEAR, lay = view.s >= 1.05 ? P.map((p, i) => i).filter(i => { const p = P[i], x = sx(p.x), y = sy(p.y); return x > -320 && x < vw + 320 && y > -320 && y < vh + 320; }) : []; for (const i of lay) { const p = P[i], big = p.t === 'city', im = Sprites.get('city' + (big ? i % 2 : 2), 'map'), S = (big ? 54 : 31) * view.s, h = S * im.h / im.w; g.globalAlpha = p.o === me ? .85 : .65; g.drawImage(im.c, sx(p.x) - S / 2, sy(p.y) - h / 2, S, h); } g.restore();
     P.forEach((p, i) => { const x = sx(p.x), y = sy(p.y); if (x < -90 - EDGE || x > vw + 90 + EDGE || y < -160 - EDGE || y > vh + 60 + EDGE) return; const big = p.t === 'city', dn = near ? -(big ? 27 : 17) * view.s - 6 : 21; if (view.s >= NEAR || mode === 'strike' && foe(p.o, me) || mode === 'air') p.b.forEach((b, j) => { const [a, c] = W.bpos(i, j), S = Math.min(55, 17 * view.s), im = Sprites.get(BUILD[b.k].art || b.k, 'map'), h = S * im.h / im.w; g.globalAlpha = b.made < 1 ? .45 : 1; g.drawImage(im.c, sx(a) - S / 2, sy(c) - h / 2, S, h); g.globalAlpha = 1;
-      if (W.level(b)>1) { g.fillStyle='#82d9ec'; for(let n=0;n<W.level(b);n++) g.fillRect(sx(a)-9+n*7,sy(c)+h/2+3,5,3); } }); if (p.nt >= 1 && view.s > 1.05) mesh(x, y + 10 * view.s, 62 * view.s); if (far && !big) return;
+      if (W.level(b)>1) { g.fillStyle='#82d9ec'; for(let n=0;n<W.level(b);n++) g.fillRect(sx(a)-9+n*7,sy(c)+h/2+3,5,3); } }); if (p.nt >= 1 && view.s > 1.05) mesh(x, y + 10 * view.s, 62 * view.s); if (far && !big && !(mode === 'place' && i === place)) return;
       const q = big ? 4.500 : 2.500, dim = p.o === 'N'; g.globalAlpha = dim ? .6 : 1; g.strokeStyle = '#0a0c0dd0'; g.lineWidth = 2.500; if (!near) { g.beginPath(); g.arc(x, y, q, 0, 7); g.stroke(); g.fillStyle = '#fff'; g.fill(); } if (big && !dim && !near) { g.fillStyle = SIDE[p.o].col; g.beginPath(); g.arc(x, y, 2.300, 0, 7); g.fill(); } g.font = `${big ? 600 : 500} ${big ? 17 : 15}px "Barlow Semi Condensed",Arial,sans-serif`; if (near && big) {
         const w = g.measureText(p.n).width + 22;
         g.fillStyle = p.o === me ? '#0a344df2' : '#09141bd9';
@@ -281,7 +306,7 @@
   const onTree = () => location.hash === '#tree'; function docks() {
     const at = onTree() ? 'tree' : mode, L = $('#lens'); cv.classList.toggle('aim', mode === 'strike' || mode === 'air'); $$('#dock [data-go]').forEach(b => { const on = b.dataset.go === at; b.classList.toggle('on', on); if (on && L._b !== b.offsetLeft + '.' + b.offsetTop + '.' + b.offsetWidth) { L._b = b.offsetLeft + '.' + b.offsetTop + '.' + b.offsetWidth; L.style.cssText = `width:${b.offsetWidth}px;height:${b.offsetHeight}px;transform:translate(${b.offsetLeft}px,${b.offsetTop}px)`; L.classList.remove('go'); void L.offsetWidth; L.classList.add('go'); } });
   } addEventListener('resize', () => docks());
-  let face0 = ''; function sheet() { if (!mode) return; const h = { place: placeH, army: armyH, strike: strikeH, air: airH, flight: flightH, info: infoH, cyber: cyberH, eco: ecoH, war: warH }[mode](); if (h === null) return shut(); docks(); box.hidden = false; box.dataset.mode = mode; box.classList.toggle('full', isFull()); put(box, h); const k = [mode, tab, place, !!plan.T, sel?.id, res, am].join(); if (k !== face0) { face0 = k; const b = box.querySelector('.sb'); if (b) b.scrollTop = 0; } bars(); }
+  let face0 = ''; function sheet() { if (!mode) return; const h = { place: placeH, army: armyH, strike: strikeH, air: airH, flight: flightH, info: infoH, cyber: cyberH, eco: ecoH, war: warH }[mode](); if (h === null) return shut(); docks(); box.hidden = false; box.dataset.mode = mode; box.classList.toggle('full', isFull()); put(box, h); const k = [mode, place, !!plan.T, sel?.id, res, am].join(); if (k !== face0) { face0 = k; const b = box.querySelector('.sb'); if (b) b.scrollTop = 0; } bars(); }
   function bars() { if (mode === 'place' && place >= 0) { const p = P[place]; $$('#sheet [data-mk]').forEach(u => { const b = p.b[u.dataset.mk]; if (b) u.style.width = b.made * 100 + '%'; }); const q = box.querySelector('.line'); if (q) q.style.setProperty('--p', p.qt * 100 + '%'); } }
   $('#dock').onclick = e => {
     const b = e.target.closest('[data-go]'); if (!b) return;
@@ -293,33 +318,56 @@
   };
 
   function open(go) { resetOrder(); strikeSource = null; sel = null; plan.T = null; mode = go; if (go === 'strike') plan.ring = Object.keys(W.R[me].stock).filter(i => W.R[me].stock[i]).sort((a, b) => UNIT[b].s.km - UNIT[a].s.km)[0] || null; dirty = true; box._h = null; sheet(); };
-  function openPlace(i, full) { $('.first')?.remove(); resetOrder(); if (full !== undefined) wide = full; sel = null; plan.T = null; mode = 'place'; if (place !== i) { place = i; adding = false; tab = W.lines(i) ? 'units' : 'plants'; } dirty = true; sheet(); }
-  let adding = false; const CL = ['inf', 'at', 'tank', 'art', 'aa', 'ftr', 'bmb', 'drn'];
+  function openPlace(i, full) {
+    $('.first')?.remove();
+    resetOrder();
+    if (full !== undefined) wide = full;
+    sel = null;
+    plan.T = null;
+    mode = 'place';
+    place = i;
+    dirty = true;
+    sheet();
+  }
   function placeH() {
-    const i = place, p = P[i], mine = p.o === me, R = W.R[me], e = R.e, L = W.lines(i); if (p.o === 'N') return null; const area = p.z.filter(z => Z[z].o === p.o).length, head = `<div class="sh"><span class="pip">${pip(p.o)}</span><div><h3>${esc(p.n)}${p.t === 'city' ? ' · City' : ' · Province'}</h3><p>${mine ? Math.floor(p.metal || 0) + ' metal on site · ' : ''}${SIDE[p.o].name}, ${area} of ${p.z.length} zones held${RICH.o.includes(p.n) ? ', oil region' : ''}${RICH.c.includes(p.n) ? ', chip region' : ''}</p></div>${mine ? `<button data-construct aria-label="Add building">+</button><button data-wide>${wide ? 'Show map' : 'Expand'}</button>` : ''}${X}</div>`;
+    const i = place, p = P[i], mine = p.o === me, R = W.R[me], e = R.e, L = W.lines(i); if (p.o === 'N') return null; const area = p.z.filter(z => Z[z].o === p.o).length, head = `<div class="sh"><span class="pip">${pip(p.o)}</span><div><h3>${esc(p.n)}${p.t === 'city' ? ' · City' : ' · Province'}</h3><p>${mine ? Math.floor(p.metal || 0) + ' metal on site · ' : ''}${SIDE[p.o].name}, ${area} of ${p.z.length} zones held${RICH.o.includes(p.n) ? ', oil region' : ''}${RICH.c.includes(p.n) ? ', chip region' : ''}</p></div>${mine ? `<button data-wide>${wide ? 'Show map' : 'Expand'}</button>` : ''}${X}</div>`;
     const plant = (b, j) => { const B = BUILD[b.k], off = b.made >= 1 && !W.live(b), dark = W.live(b) && B.draw && mine && e.power < .99; return `<div class="l ${off ? 'off' : ''}"><i ${img(b.k)}></i><div><b>${B.name}${GROUP[b.k] === 'arms' ? ' · Level '+W.level(b) : ''}</b><span class="${off || dark ? 'warn' : ''}">${b.made < 1 ? 'Under construction' : off ? 'Hit. Repairing' : dark ? 'Short of power' : B.power ? `Makes ${B.power} GW${B.burn ? `, burns ${B.burn} oil a day` : ''}` : b.k === 'air' ? (mine ? `${Object.values(b.w || {}).reduce((a, n) => a + n, 0)} ready, ${W.held(b)} of ${W.ROOM} places used` : 'Aircraft are based here') : b.k === 'radar' ? 'Watching the sky' : b.k === 'space' ? `${W.R[p.o].sats.length} satellites in orbit` : b.k === 'base' ? `${Math.floor(b.n + .001)} of 4 launchers ready` : b.k === 'shield' ? `${Math.floor(b.n)} of 6 interceptors ready` : B.make ? `Makes ${Object.entries(B.make).map(([k, v]) => v * (RICH[k].includes(p.n) ? 2 : 1) + ' ' + NM[k]).join()} a day` : `Uses ${B.draw} GW`}</span></div>${mine && (b.k === 'air' || b.k === 'space') && b.made >= 1 ? `<button data-field="${j}">Open</button>` : ''}${mine && GROUP[b.k] === 'arms' && W.live(b) && W.level(b) < 3 ? `<button data-upgrade="${j}" ${b.up || !W.can(me,W.upgradeCost(b)) ? 'disabled' : ''}>${b.up ? 'Upgrading' : 'Upgrade · ' + W.upgradeCost(b).m + ' funds'}</button>` : ''}${mine && b.k === 'base' && W.live(b) ? `<button data-launchers="${j}">Missile command</button>` : ''}${mine ? `<button data-scrap="${j}" class="x" aria-label="Remove ${B.name}"><svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg></button>` : foe(p.o, me) ? `<button data-hit="${j}">Strike</button>` : ''}${b.made < 1 ? `<u data-mk="${j}"></u>` : ''}</div>`; };
     if (!mine) return head + `<div class="sb">${foe(p.o,me) ? `<button class="main" data-province-strike="${i}">Plan province strike</button>` : ''}${p.b.map(plant).join('') || '<p class="note">Nothing built here.</p>'}<p class="note">${foe(p.o, me) ? `March an army to the ${p.t === 'city' ? 'city' : 'town'} to take it, factories included.` : pal(p.o, me) ? 'Allied land.' : 'At peace. Military positions are hidden until detected.'}</p>${!pal(p.o,me) && !foe(p.o,me) ? `<button data-declare="${p.o}">Declare war</button>` : ''}</div>`;
     const cities = W.cities(me), row = `<div class="row" aria-label="Your cities">${cities.map(c => `<button data-place="${c}" class="${c === i ? 'on' : ''}">${esc(name(c))}<small>${P[c].q.length ? P[c].q.length + ' in line' : 'Idle'}</small></button>`).join('')}</div>`, now_ = p.q[0], line = `<div class="line ${now_ ? '' : 'idle'}"><div class="job">${now_ ? `<i class="ghost" style="--m:${Sprites.css(now_)}"></i><i class="done" style="background-image:${Sprites.css(now_)}"></i>` : ''}</div><div class="jobt"><b>${now_ ? esc(UNIT[now_].name) : 'The line is empty'}</b><span>${now_ ? (winged(UNIT[now_]) && p.qt >= 1 ? 'Waiting for an open airport slot' : 'In production') : 'Pick a unit below to start building'}</span></div><div class="q">${p.q.map((id, j) => `<button data-undo="${j}" aria-label="Cancel ${esc(UNIT[id].name)}" title="Tap to cancel" style="background-image:${Sprites.css(id)}"></button>`).join('')}</div></div>`;
-    const card = (u, sub) => { const k = W.cost(u), need = !W.lines(i,u) ? BUILD[W.factory(u)].name + ' · level ' + W.tech(u) : !testMode && p.metal < W.metalCost(u) ? W.metalCost(u) + ' metal delivered here' : winged(u) && !W.localAirfield(i) ? 'Working airport in this province' : '';
+    const card = (u, sub) => { const k = W.cost(u), need = !R.done.has(u.id) ? 'Research in the Tree' : !W.lines(i,u) ? BUILD[W.factory(u)].name + ' · level ' + W.tech(u) : !testMode && p.metal < W.metalCost(u) ? W.metalCost(u) + ' metal delivered here' : winged(u) && !W.localAirfield(i) ? 'Working airport in this province' : '';
       return `<button ${need ? 'disabled' : ''} class="c ${W.can(me, k) ? '' : 'poor'}" data-buy="${u.id}"><i ${img(u.id)}></i><div><b>${esc(u.name)}</b><span>${need ? "Needs " + need : sub}</span>${cost(k)}</div></button>`; };
-    const special = Object.values(SPECIAL).filter(u=>p.b.some(b=>b.k===W.factory(u)));
+    const special = Object.values(SPECIAL).filter(u=>(!winged(u) || !R.done.has(u.id)) && p.b.some(b=>b.k===W.factory(u)));
     const specialist = special.length ? `<h4>Reconnaissance and naval production</h4><div class="g2">${special.map(u => R.done.has(u.id) ? card(u,u.role) : `<button class="c" data-special="${u.id}" ${R.work ? 'disabled' : ''}><i ${img(u.id)}></i><div><b>Research ${esc(u.name)}</b><span>${esc(u.role)} · Requires level ${W.tech(u)}</span>${cost(W.fee(u))}</div></button>`).join('')}</div>` : '';
-    if (tab === 'units' && L) { const pick = L_ => L_.flatMap(c => Object.values(UNIT).filter(u => !u.naval && u.c === c && R.done.has(u.id)).sort((a, b) => b.q - a.q)).map(u => card(u, CLASS[u.c].name)).join(''); return head + row + `<div class="sb">${line}<div class="seg"><button data-tab="units" class="on">Units</button><button data-tab="plants">Plants and factories</button></div>${e.power < .99 ? `<p class="note warn">Factories run at ${Math.round(e.pw.arms * 100)}% with the current power supply.</p>` : ''}<p class="note">Research more units in the Tree. Each needs its own production facility.</p><h4>On foot and in carriers</h4><div class="g2">${pick(['inf', 'at'])}</div><h4>Armour, guns and air defence</h4><div class="g2">${pick(['tank', 'art', 'aa'])}</div><h4>Aircraft and drones</h4>${W.localAirfield(i) ? '' : '<p class="note warn">Aircraft need a working airport in this province. Finished aircraft park here.</p>'}<div class="g2">${pick(['ftr', 'bmb', 'drn', 'car'])}</div>${specialist}<h4>Missiles and one-way drones</h4><div class="g2">${Object.values(UNIT).filter(u => u.s && R.done.has(u.id)).map(u => card(u, `${num(u.s.km)} km, ${R.stock[u.id] || 0} in stock`)).join('')}</div></div>`; }
-    const free = W.slots(i) - p.b.length, powerMargin = adding ? W.powerAfter(me,'farm') : 0;
-    if (adding && free) {
-      const groups = [
-        ['Resources and power',['farm','steel','hub','oil','fab','solar','gas','nuclear']],
-        ['Troops and production',['arms','armorworks','airworks','missileworks','dockyard']],
-        ['Operations and defence',['air','base','shield','radar','data','space']]
-      ];
-      return head + row + `<div class="sb">${groups.map(([label,ids])=>`<section class="buildGroup"><h4>${label}</h4><div class="g2">
-        ${ids.filter(k=>k!=='dockyard'||W.port(i)).map(k=>{
-          const B=BUILD[k], duration=W.buildSeconds(k,me);
-          return `<button class="c" data-add="${k}" ${W.can(me,B.cost)?'':'disabled'}><i ${img(k)}></i><div><b>${B.name}</b><span>${B.what} · ${duration ? duration+' s' : 'Instant'}${B.draw ? ' · '+B.draw+' GW' : ''}${B.draw && powerMargin<B.draw ? ' · Power shortfall' : ''}</span>${cost(B.cost)}</div></button>`;
-        }).join('')}</div></section>`).join('')}</div>`;
-    }
+    const free = W.slots(i) - p.b.length;
+    const powerMargin = free ? W.powerAfter(me,'farm') : 0;
+    const building = k => {
+      const B = BUILD[k], duration = W.buildSeconds(k,me);
+      return `<button class="c" data-add="${k}" ${!free || !W.can(me,B.cost) ? 'disabled' : ''}><i ${img(k)}></i><div><b>${B.name}</b><span>${duration ? duration+' s' : 'Instant'}${B.draw ? ' · '+B.draw+' GW' : ''}${B.draw && powerMargin<B.draw ? ' · Power shortfall' : ''}</span>${cost(B.cost)}</div></button>`;
+    };
+    const catalog = Object.values(UNIT);
+    const researched = catalog.filter(u => R.done.has(u.id));
+    const aircraft = researched.filter(winged);
+    const introduction = catalog.find(u => u.c === 'ftr' && slot(me,u.id) && !slot(me,u.id).prev);
+    const planes = aircraft.length ? aircraft : introduction ? [introduction] : [];
+    const groups = [
+      ['Resources and power',['farm','steel','hub','oil','fab','solar','gas','nuclear']],
+      ['Troops and production',['arms','armorworks','missileworks','dockyard']],
+      ['Operations and defence',['base','shield','radar','data','space']]
+    ];
+    return head + row + `<div class="sb">
+      <div class="province-overview">
+        <section><h4>Aviation construction · ${free} plots free</h4><div class="province-builds">${['airworks','air'].map(building).join('')}</div></section>
+        <section><h4>Aircraft production</h4><div class="province-builds">${planes.map(u=>card(u,CLASS[u.c].name)).join('')}</div></section>
+      </div>
+      ${now_ ? line : ''}
+      ${L && e.power < .99 ? `<p class="note warn">Factories run at ${Math.round(e.pw.arms * 100)}% with the current power supply.</p>` : ''}
+      ${free ? groups.map(([label,ids])=>`<section class="buildGroup"><h4>${label}</h4><div class="g2">${ids.filter(k=>k!=='dockyard'||W.port(i)).map(building).join('')}</div></section>`).join('') : '<p class="note">All plots are in use.</p>'}
+      ${L ? `<h4>Other units</h4><div class="g2">${researched.filter(u=>!winged(u) && !u.naval).map(u=>card(u,CLASS[u.c].name)).join('')}</div>` : ''}
+      ${specialist}
+      <div class="l netl ${p.nt >= 1 ? 'on' : ''}"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path class="ln" d="M3 8a9 9 0 0 1 18 0M3 8v12M21 8v12M3 12h18M3 16h18M7.500 4v16M12 2.500V20M16.500 4v16"/></svg><div><b>Anti-drone nets</b><span>${p.nt >= 1 ? 'Up. 9 in 10 drones miss trucks here' : p.nt > 0 ? `Going up, ${Math.round(p.nt * 100)}%` : 'Cover the roads so FPV drones miss trucks and new planes'}</span></div>${p.nt > 0 ? '' : `<button data-net ${W.can(me, W.netCost) ? '' : 'disabled'}>${cost(W.netCost)}</button>`}</div>
+      ${p.b.length ? `<h4>Standing here</h4><div class="own">${p.b.map(plant).join('')}</div>` : ''}
+    </div>`;
 
-    return head + row + `<div class="sb">${free ? `<button class="main buildPlus" data-construct>＋ Add building · ${free} plots free</button>` : ''}${L ? `${line}<div class="seg"><button data-tab="units">Units</button><button data-tab="plants" class="on">Plants and factories</button></div>` : ''}<div class="l netl ${p.nt >= 1 ? 'on' : ''}"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path class="ln" d="M3 8a9 9 0 0 1 18 0M3 8v12M21 8v12M3 12h18M3 16h18M7.500 4v16M12 2.500V20M16.500 4v16"/></svg><div><b>Anti-drone nets</b><span>${p.nt >= 1 ? 'Up. 9 in 10 drones miss trucks here' : p.nt > 0 ? `Going up, ${Math.round(p.nt * 100)}%` : 'Cover the roads so FPV drones miss trucks and new planes'}</span></div>${p.nt > 0 ? '' : `<button data-net ${W.can(me, W.netCost) ? '' : 'disabled'}>${cost(W.netCost)}</button>`}</div><h4>Standing here</h4><div class="own">${p.b.map(plant).join('')}</div>${free ? '' : '<p class="note">All plots are in use.</p>'}</div>`;
   }
   function armyH() {
     const a = sel; if (!a || a.dead) return null; const mine = a.side === me, z = W.zone(a.x, a.y), left = a.path && Math.round(W.eta(a, [[a.x, a.y], ...a.path]));
@@ -501,8 +549,8 @@
       return sheet();
     }
     if (d.declare) return askWar([d.declare], () => sheet());
-    if ('construct' in d) { if (P[place].b.length >= W.slots(place)) return toast('All plots are in use.'); tab = 'plants'; adding = true; wide = false; face0 = ''; return sheet(); }
-    if ('close' in d) return shut(); if ('wide' in d) { wide = !wide; dirty = true; return sheet(); } if (d.place) return openPlace(+d.place); if (d.tab) { tab = d.tab; adding = false; } if (d.res) res = d.res; if ('first' in d) { W.R[me].first = d.first || null; W.eco(me); } if (d.trade && W.trade(me, d.trade, !!d.sell)) toast(`${d.sell ? 'Sold' : 'Bought'} ${MARKET[d.trade][1]} ${NM[d.trade]}.`, 'good', 1800); if (d.quick) { const i = W.site(me, d.quick); if (i >= 0) W.build(me, i, d.quick) ? toast(`${BUILD[d.quick].name} started in ${name(i)}.`, 'good') : short(BUILD[d.quick].cost); dirty = true; } if (d.see) { const p = P[d.see]; const s1 = Math.max(view.s, 1.3); fly(p.x + (vw > 860 ? 190 / s1 : 0), p.y + (vw > 860 ? 0 : vh * .25 / s1), s1); if (d.far) return shut(); return openPlace(+d.see, false); }
+
+    if ('close' in d) return shut(); if ('wide' in d) { wide = !wide; dirty = true; return sheet(); } if (d.place) return openPlace(+d.place); if (d.res) res = d.res; if ('first' in d) { W.R[me].first = d.first || null; W.eco(me); } if (d.trade && W.trade(me, d.trade, !!d.sell)) toast(`${d.sell ? 'Sold' : 'Bought'} ${MARKET[d.trade][1]} ${NM[d.trade]}.`, 'good', 1800); if (d.quick) { const i = W.site(me, d.quick); if (i >= 0) W.build(me, i, d.quick) ? toast(`${BUILD[d.quick].name} started in ${name(i)}.`, 'good') : short(BUILD[d.quick].cost); dirty = true; } if (d.see) { const p = P[d.see]; const s1 = Math.max(view.s, 1.3); fly(p.x + (vw > 860 ? 190 / s1 : 0), p.y + (vw > 860 ? 0 : vh * .25 / s1), s1); if (d.far) return shut(); return openPlace(+d.see, false); }
     if (d.special) { if (!W.research(d.special,me)) short(W.fee(UNIT[d.special])); return sheet(); }
     if ('upgrade' in d) { if (W.upgrade(me,place,+d.upgrade)) bank(); return sheet(); }
     if ('launchers' in d) {
@@ -514,7 +562,7 @@
       open('strike'); strikeSource = source; best = {}; return sheet();
     }
     if (d.buy && !W.buy(me, place, d.buy)) winged(UNIT[d.buy]) && !W.localAirfield(place) ? toast('Build a working airport in this province first.') : short(W.cost(UNIT[d.buy])); if (d.undo) W.cancel(me, place, +d.undo); if (d.add) { const shortage = BUILD[d.add].draw && W.powerAfter(me,d.add)<0;
-      if (W.build(me, place, d.add)) { if (shortage) toast('Power shortfall. Build more generation to keep factories running at full speed.', 'bad'); adding = false; bank(); dirty = true; } else short(BUILD[d.add].cost); } if (d.scrap) { W.scrap(me, place, +d.scrap); dirty = true; } if (d.hit) return target({ p: place, b: P[place].b[d.hit] });
+      if (W.build(me, place, d.add)) { if (shortage) toast('Power shortfall. Build more generation to keep factories running at full speed.', 'bad'); bank(); dirty = true; } else short(BUILD[d.add].cost); } if (d.scrap) { W.scrap(me, place, +d.scrap); dirty = true; } if (d.hit) return target({ p: place, b: P[place].b[d.hit] });
     if (d.field !== undefined) { return selectField(P[place].b[d.field].k === 'air' ? P[place].b[d.field] : null); } if ('net' in d) W.net(me, place) ? toast(`Nets are going up around ${name(place)}.`, 'good') : short(W.netCost); if (d.am) { am = d.am; fillMix(); dirty = true; } if (d.af) { const [i, j] = d.af.split(','); af = P[i].b[j]; fillMix(); const [x, y] = W.bpos(+i, +j); fly(x + (vw > 860 ? 190 / view.s : 0), y + (vw > 860 ? 0 : vh * .22 / view.s), Math.max(view.s, .8)); } if (d.astep) { const [id, n] = d.astep.split(','); amix[id] = Math.max(0, (amix[id] || 0) + +n); } if ('orbit' in d) W.orbit(me) ? toast('Satellite in orbit.', 'good') : short(W.satCost); if (d.act === 'split') { resetOrder(); const n = W.split(sel); if (!n) toast('Too small to split.'); } if (d.act === 'stop' && !sel.rout) { if (sel.path) sel.deployAt = W.t+25; sel.path = sel.hunt = null; resetOrder(); bank(); } if (d.act === 'aim') return target({ a: sel });
     if (d.t) { const [i, j] = d.t.split(','); const p = P[i]; const s1 = Math.max(view.s, 1.3); fly(p.x + (vw > 860 ? 190 / s1 : 0), p.y + (vw > 860 ? 0 : vh * .25 / s1), s1); return target({ p: +i, b: p.b[j] }); } if ('back' in d) plan.T = null; if (d.ring) plan.ring = d.ring; if (d.step) { const [id, n] = d.step.split(','); plan.mix[id] = (plan.mix[id] || 0) + +n; plan.ring = id; }
     if (d.make) { const L = W.works(me).filter(i => W.lines(i, UNIT[d.make])).sort((x, y) => P[x].q.length / W.lines(x) - P[y].q.length / W.lines(y)); if (!L.length) return toast('Build or upgrade a missile factory first.'); if (W.buy(me, L[0], d.make)) toast(`${UNIT[d.make].name} ordered in ${name(L[0])}.`); else short(W.cost(UNIT[d.make])); }
@@ -629,7 +677,7 @@
   $('#lanes').onclick = e => { const b = e.target.closest('.nd'); if (b && !pan) { show(b.dataset.u); $('#tree').classList.add('open'); if (vw >= 860) { const L = $('#lanes'), over = b.getBoundingClientRect().right - (vw - 420); if (over > 0) L.scrollBy({ left: over, behavior: calm ? 'auto' : 'smooth' }); } } };
   let pan = 0; { const L = $('#lanes'); let q = null; L.onpointerdown = e => { pan = 0; if (e.pointerType === 'mouse' && !e.button) q = [e.clientX, e.clientY, L.scrollLeft, L.scrollTop]; }; addEventListener('pointermove', e => { if (!q) return; const dx = e.clientX - q[0], dy = e.clientY - q[1]; if (!pan && hyp(dx, dy) < 6) return; pan = 1; L.classList.add('drag'); L.scrollLeft = q[2] - dx; L.scrollTop = q[3] - dy; }); addEventListener('pointerup', () => { q = null; L.classList.remove('drag'); setTimeout(() => pan = 0, 0); }); }
   $('#chips').onclick = e => { const b = e.target.closest('[data-b]'); if (!b) return; arm = +b.dataset.b; lanes(); $('#lanes').scrollTo({ top: 0, left: 0 }); b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); };
-  $('#panes').onclick = e => { const b = e.target.closest('[data-pane]'); if (!b) return; pane = b.dataset.pane; picture(cur); }; $('#less').onclick = () => $('#tree').classList.remove('open'); $('#facts').onclick = e => { if (e.target.id === 'doR') { if (W.research(cur)) lanes(); } if (e.target.id === 'doB') { location.hash = 'map'; $('#tree').hidden = true; const ready = W.works(me).find(i => W.lines(i, UNIT[cur])), city = ready ?? W.cities(me)[0]; if (city !== undefined) { openPlace(city, true); adding = ready === undefined; tab = adding ? 'plants' : 'units'; sheet(); } } };
+  $('#panes').onclick = e => { const b = e.target.closest('[data-pane]'); if (!b) return; pane = b.dataset.pane; picture(cur); }; $('#less').onclick = () => $('#tree').classList.remove('open'); $('#facts').onclick = e => { if (e.target.id === 'doR') { if (W.research(cur)) lanes(); } if (e.target.id === 'doB') { location.hash = 'map'; $('#tree').hidden = true; const ready = W.works(me).find(i => W.lines(i, UNIT[cur])), city = ready ?? W.cities(me)[0]; if (city !== undefined) { openPlace(city, true); box.querySelector(ready === undefined ? `[data-add=${W.factory(UNIT[cur])}]` : `[data-buy=${cur}]`)?.scrollIntoView({block:'nearest'}); } } };
   const nav = () => { const h = location.hash; $('#tree').hidden = h !== '#tree'; $('#fights').hidden = h !== '#fights'; if (h === '#tree') { if (!box.hidden) shut(); if (!mineU(cur)) cur = firstU(); const T = $('#tree'); T.classList.toggle('open', vw >= 1700); T.classList.add('in'); setTimeout(() => T.classList.remove('in'), 900); lanes(); const n = $('.nd.sel'), L = $('#lanes'); L.scrollTop = n.offsetTop - L.clientHeight / 2 + 60; L.scrollLeft = 0; } docks(); if (h === '#fights') setup(); if (h === '#tree' || h === '#fights') $('.first')?.remove(); }; addEventListener('hashchange', nav);
 
   /* ---------- your account: level and record, kept in this browser and, when signed in, in private storage of this page */

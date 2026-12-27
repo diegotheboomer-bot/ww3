@@ -154,3 +154,15 @@
 .buildGroup+ .buildGroup{margin-top:20px}
 .army.far .n{background:#102838;color:#fff;border-color:#acdbea;font-variant-numeric:tabular-nums}
 @media(max-width:860px){#sheet[data-mode=flight]{width:calc(100vw - 20px);bottom:84px}}
+
+.province-overview{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.province-overview section{min-width:0}
+.province-builds{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px}
+.province-builds .c{flex:0 0 min(182px,85%);display:flex;gap:7px;align-items:center;text-align:left;padding:7px;min-height:84px;white-space:normal}
+#sheet .province-builds .c i{width:50px;height:48px;flex:none;padding:0}
+.province-builds .c>div{min-width:0;padding:0}
+@media(max-width:600px){
+  .province-overview{gap:7px}
+  .province-builds .c{flex-basis:100%}
+  #sheet .province-builds .c i{width:34px}
+}

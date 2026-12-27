@@ -49,7 +49,7 @@ const TESTS = {
     ok(await p.evaluate(() => foe('T','P') && !foe('T','R') && __g.W.armies.find(a=>a.side==='T').hunt.side === 'P'), 'confirmation attacks only the selected country');
     await p.click('[data-close]');
     await p.evaluate(() => { const g = __g, e = g.W.armies.find(a => a.side === 'P'); e.x = g.W.P[g.W.at('Ankara')].x - 32; });
-    await p.waitForTimeout(150); await p.mouse.click(680,400); await p.click('[data-construct]'); await p.shot('build');
+    await p.waitForTimeout(150); await p.mouse.click(680,400); await p.shot('build');
     await p.click('[data-add=armorworks]');
     ok(await p.evaluate(() => {
       const W=__g.W, i=W.at('Ankara'); W.R.T.m=1000; W.P[i].metal=30;
@@ -94,8 +94,14 @@ const TESTS = {
     ok(await p.getByText('F-22A Raptor',{exact:true}).isVisible(),'airport badge opens aircraft orders');
     await p.shot('airport');
     await p.click('#sheet [data-close]');
+    const canvasState=()=>p.locator('#map').evaluate(c=>c.toDataURL());
+    await p.click('[data-s="0"]');
+    const before=await canvasState();
     await p.mouse.click(680,400);
-    await p.locator('[data-construct]').first().click(); await p.shot('construction');
+    await p.locator('[data-add=airworks]').waitFor({state:'visible'});
+    ok(await p.locator('[data-buy=f22]').isEnabled(),'factory and aircraft orders appear immediately in the province panel');
+    await p.shot('construction');
+    ok(await canvasState()!==before,'selecting the province redraws the highlighted map');
     await p.click('#who'); await p.click('[data-to=world]'); await p.click('.wcard'); await p.locator('.classGuide summary').click(); await p.shot('countries');
   },
   async air() {
@@ -121,7 +127,7 @@ const TESTS = {
     ok(await p.evaluate(i => __g.W.air.some(f=>f.s==='U' && f.T.p===i && !f.T.b),province[2]), 'clicking a flying group reroutes it to the province centre');
     await run(p,35);
     ok(await p.evaluate(([,,i,hp])=>!__g.W.P[i].b.length || __g.W.P[i].b[0].hp<hp,province), 'province strike damages buildings without a troop target');
-    await p.click('#sheet [data-close]'); const city = await p.evaluate(() => { __g.look('Seoul',1.85); const q=__g.P[__g.W.at('Seoul')]; return [__g.sx(q.x),__g.sy(q.y)]; }); await p.waitForTimeout(300); await p.mouse.click(...city); await p.click('#sheet [data-buy=f22]'); await p.click('[data-tab=plants]'); await p.waitForTimeout(400); await p.click('[data-net]'); ok(await p.evaluate("__g.P.some(p => p.o === 'U' && p.nt > 0)"), 'nets can be bought'); await p.shot('plants');
+    await p.click('#sheet [data-close]'); const city = await p.evaluate(() => { __g.look('Seoul',1.85); const q=__g.P[__g.W.at('Seoul')]; return [__g.sx(q.x),__g.sy(q.y)]; }); await p.waitForTimeout(300); await p.mouse.click(...city); await p.click('#sheet [data-buy=f22]'); await p.waitForTimeout(400); await p.click('[data-net]'); ok(await p.evaluate("__g.P.some(p => p.o === 'U' && p.nt > 0)"), 'nets can be bought'); await p.shot('plants');
   }
 };
 (async () => {
