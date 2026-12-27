@@ -1,0 +1,13 @@
+node_modules/
+__pycache__/
+tests/out/
+tools/art/models/
+tools/art/out/
+tools/art/ras.so
+tools/map/geo3.json
+tools/map/satellite/dem/
+tools/map/satellite/sat/
+tools/map/satellite/sat1/
+tools/map/satellite/ne/
+tools/map/satellite/*.npy
+tools/map/satellite/*.png

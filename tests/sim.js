@@ -1,0 +1,20 @@
+/* Plays whole wars without a screen and checks the rules hold. Usage: node tests/sim.js [wars=4] [minutes=9]
+   Fails on any exception, negative or broken stock, empty army, plane inside an army, or a save that does not load back the same. */
+const fs = require('fs'), vm = require('vm'), d = __dirname + '/../', wars = +process.argv[2] || 4, mins = +process.argv[3] || 9;
+vm.runInThisContext(['units', 'economy', 'combat', 'world', 'air'].map(f => fs.readFileSync(d + f + '.js', 'utf8')).join('\n') + '\n;globalThis.W=World;globalThis.GAME={BLOC0,ALL,UNIT,winged}');
+const txt = fs.readFileSync(d + 'geo.json'), out = [], bad = (c, m) => { if (c) throw new Error(m); };
+function check() {
+  for (const s of GAME.ALL) for (const k of ['m', 'o', 'c']) bad(!isFinite(W.R[s][k]) || W.R[s][k] < -1e-6, `${s} has ${W.R[s][k]} of ${k}`);
+  for (const a of W.armies) bad(!a.units.length || a.units.some(u => !(u[1] > 0) || GAME.winged(GAME.UNIT[u[0]])), 'bad army ' + JSON.stringify(a.units));
+  W.P.forEach(p => p.b.forEach(b => { if (b.k === 'air') bad(W.held(b) > W.ROOM + 4 || Object.values(b.w).some(n => !(n > 0)), 'bad airport in ' + p.n); }));
+}
+function load() { const D = JSON.parse(txt); W.w = D.w; W.h = D.h; W.load(D); }
+for (let r = 0; r < wars; r++) {
+  if (r) W.reset(); load(); W.deploy(); W.me = 'none'; let peace = null, slow = 0; const gone = []; W.on = (t, x) => { if (t === 'peace') peace = x.s; if (t === 'yield') gone.push(x.s); };
+  for (let i = 0; i < mins * 1200 && !W.won; i++) { const t0 = performance.now(); W.tick(.05); slow = Math.max(slow, performance.now() - t0); if (peace) { W.settle(peace, 'annex'); peace = null; } if (i % 400 === 0) check(); }
+  const z = { W: 0, O: 0 }; W.Z.forEach(q => { const b = GAME.BLOC0[q.o]; if (b in z) z[b]++; }); out.push(Math.round(100 * z.W / (z.W + z.O)));
+  const won = W.won, a = JSON.stringify(W.save()), f = s => { const q = JSON.parse(s); return JSON.stringify([q.z, q.t, q.a.length, q.a.reduce((n, e) => n + e[4].reduce((m, u) => m + u[1], 0), 0), q.p.map(e => [e[0], e[1].length])]); };
+  W.reset(); load(); W.restore(JSON.parse(a)); bad(f(a) !== f(JSON.stringify(W.save())), 'save does not load back the same');
+  console.log(`war ${r + 1}: West holds ${out.at(-1)}% of zones, surrendered: ${gone.join(' ') || 'nobody'}${won ? ', won by ' + won : ''}, slowest step ${slow.toFixed(0)} ms, save ${a.length >> 10} KB`);
+}
+console.log('average West share', Math.round(out.reduce((a, b) => a + b) / out.length) + '%', '(aim for 40 to 60 over 20+ wars)');

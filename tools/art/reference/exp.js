@@ -1,0 +1,17 @@
+const fs=require('fs'),vm=require('vm'),d='./';global.window=global;global.self=global;
+const T=require(d+'three.min.js');global.THREE=Object.assign({},T);
+const up=n=>n>=8?Math.min(96,Math.round(n*3)):n;
+THREE.CylinderGeometry=class extends T.CylinderGeometry{constructor(a,b,h,s=8,...r){super(a,b,h,Math.max(a,b)>.03?up(s):s,...r)}};
+THREE.SphereGeometry=class extends T.SphereGeometry{constructor(r,a=14,b=9,...q){super(r,36,24,...q)}};
+THREE.CircleGeometry=class extends T.CircleGeometry{constructor(r,s,...q){super(r,64,...q)}};
+let m=fs.readFileSync(d+'models.js','utf8');const rep=(a,b)=>{if(m.split(a).length!==2)throw a;m=m.replace(a,b)};
+rep("n = 16, sq = 1) => Array.from({ length: n }","n0 = 16, sq = 1, n = n0 * 4) => Array.from({ length: n }");
+rep("function loft(rings, col, paint, capA = 1, capB = 1) {","function loft(rings, col, paint, capA = 1, capB = 1) { if (globalThis.SMOOTH && rings.length > 3) rings = SM(rings);");
+{const a=m.indexOf('const land = (w = 24'),b=m.indexOf('const truck = ',a);if(a<0||b<0)throw 'land';m=m.slice(0,a)+"const land = (w = 24, d = 17) => { box(w * .8, .05, d * .72, 0, .0, 0, ASP, K); for (let i = 0; i < 7; i++) box(.9, .02, .1, -w * .34 + i * w * .11, .04, d * .33, '#c9c4a8', K); for (let i = 0; i < 9; i++) tree(-w * .4 + rn() * w * .8, -d * .4 - rn() * .8, .8); };\n    "+m.slice(b)}
+rep("return { make, geo };","return { raw(id, mode = '') { const u = UNIT[id] || BUILD[id]; parts = []; globalThis.SMOOTH = ['air','heli','drone','missile'].includes(u.m.k); ({ air, heli, drone, missile, gnd: ground, inf, bld })[u.m.k](u.m, NATIONS[u.n], mode); const p = parts; parts = null; return p; } };");
+global.SM=R=>{const c=R.map(r=>[0,1,2].map(k=>r.reduce((s,p)=>s+p[k],0)/r.length)),t=[0];for(let i=1;i<R.length;i++)t.push(t[i-1]+Math.max(1e-4,Math.hypot(...[0,1,2].map(k=>c[i][k]-c[i-1][k]))));const n=R.length,S=5,out=[];
+ const f=(v)=>{const h=[],s=[],g=[];for(let i=0;i<n-1;i++){h.push(t[i+1]-t[i]);s.push((v[i+1]-v[i])/h[i])}g[0]=s[0];g[n-1]=s[n-2];for(let i=1;i<n-1;i++)g[i]=s[i-1]*s[i]<=0?0:3*(h[i-1]+h[i])/((2*h[i]+h[i-1])/s[i-1]+(h[i]+2*h[i-1])/s[i]);return(i,u)=>{const a=u*u*(3-2*u),q=h[i];return v[i]*(1-a)+v[i+1]*a+g[i]*q*u*(1-u)*(1-u)-g[i+1]*q*u*u*(1-u)}};
+ const F=R[0].map((_,j)=>[0,1,2].map(k=>f(R.map(r=>r[j][k]))));for(let i=0;i<n-1;i++)for(let q=0;q<S;q++)out.push(F.map(p=>p.map(g=>g(i,q/S))));out.push(R[n-1]);return out};
+vm.runInThisContext(['units','economy'].map(f=>fs.readFileSync(d+f+'.js','utf8')).join('\n')+'\n'+m+'\n;globalThis.MM=Models;globalThis.Q={UNIT,BUILD,NATIONS}');
+const meta={};for(const[id,u]of[...Object.entries(Q.UNIT),...Object.entries(Q.BUILD)])for(const mode of u.m.k==='inf'?['','solo']:['']){const P=MM.raw(id,mode);let n=0;P.forEach(p=>n+=p[0].attributes.position.count);const a=new Float32Array(n*8);let o=0;P.forEach(([g,c,k],pi)=>{const q=g.attributes.position.array;if(!k&&c.r>.98&&c.g>.98&&c.b>.98&&['gnd'].includes(u.m.k))k=1;const l=c.clone().convertSRGBToLinear();for(let i=0;i<q.length/3;i++,o+=8){a.set([q[i*3],-q[i*3+2],q[i*3+1],l.r,l.g,l.b,k,pi],o)}});fs.writeFileSync(`geo/${id}${mode}.f32`,Buffer.from(a.buffer));meta[id+mode]={id,mode,k:u.m.k,n:u.n,pat:u.m.pat??Q.NATIONS[u.n].pat??0,paint:u.m.paint,tris:n/3,parts:P.length}}
+fs.writeFileSync('geo/meta.json',JSON.stringify({meta,nat:Q.NATIONS}));console.log(Object.keys(meta).length,meta.t90m,meta.f22,meta.usrifle,meta.nuclear,new Set(Object.values(meta).map(m=>JSON.stringify(m.paint))))

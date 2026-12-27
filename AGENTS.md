@@ -1,0 +1,165 @@
+# Iron Meridian: guide for coding agents
+
+A browser strategy game in the genre of Call of War, set in a fictional modern war. The player leads one of nine countries, takes land by walking on it, runs power, oil and chips, flies jets from airports, launches missiles and satellites, and hacks grids. A war lasts about 15 to 30 minutes against computer players.
+
+It is plain HTML, CSS and JavaScript. No framework, no bundler, no build step, no runtime dependencies. Keep it that way unless the owner asks for a change.
+
+## Commands
+
+```bash
+npm start            # web server on http://localhost:8123 (opening index.html as a file does not work: it fetches geo.json)
+npm run check        # syntax check of every .js file
+npm run sim          # whole computer wars without a screen: node tests/sim.js [wars] [minutes]
+npm run ui           # clicks through the page in Chromium: node tests/ui.js [countries phone tablet saving ending air]
+npm test             # all three
+```
+
+`npm run ui` needs Playwright once: `npm install && npx playwright install chromium`. Set `CHROMIUM=/path/to/chrome` to use a browser that is already installed. Screenshots land in `tests/out/`.
+
+After any change run `check`. After a change to rules, units, economy or computer players run `sim`. After a change to the page run the matching `ui` tests **and look at the screenshots**. Fix what is wrong before calling it done.
+
+## Files
+
+Scripts are classic scripts that share one global scope. They load in this order in `index.html`, and the order matters:
+
+| File | What it holds |
+|---|---|
+| `units.js` | Units (`TREE`, `UNIT`), country types (`TYPE`), countries (`LAND`), runway, stealth and FPV lists |
+| `economy.js` | Buildings (`BUILD`), prices, build times, starting buildings (`PLANTS`), starting armies (`START`), starting missiles (`STOCK`) |
+| `combat.js` | Fight rules (`CLASS`, `STRIKE`, `TACTIC`, `Combat`), who beats whom (`BEATS`, `FEARS`). Pure functions |
+| `sprites.js` | Loads the drawings in `art/`, smoke and explosions |
+| `scene.js` | Painted battle backdrops, drawn in code |
+| `battle.js` | `BattleView`: draws one fight from the side |
+| `world.js` | `World`: map zones, armies, routes, battles, economy, missiles, hacks, computer players, save and restore |
+| `air.js` | Adds to `World`: airports, sorties, dogfights, radar, air defence, trucks, FPV drones, nets, satellites, fog of war |
+| `app.js` | Everything on screen: map, tokens, controls, panels, tree, start screens, account, main loop |
+
+Styles load as `style.css` (base and variables), `pages.css` (panels, tree, phone layout), then `app.css` (newest rules, wins). Put new rules in `app.css`.
+
+Data: `geo.json` (coast, 102 provinces, 605 zones, borders), `base.jpg` (whole map), `map/<x>-<y>.webp` (30 sharp tiles, x 0 to 9, y 0 to 2), `art/` (SVG drawings).
+
+**The one rule of the architecture:** `world.js`, `air.js`, `combat.js`, `economy.js` and `units.js` never touch the page. `tests/sim.js` runs them in Node with no browser. They tell the screen about things with `W.on(type, data)`; `app.js` handles those events in its one `W.on = (t, x) => {...}`. New events must be sent this way.
+
+Because all files share one scope, a top-level `const` name must be unique across every file. Taken single letters include `J H M G D X S` (in `units.js`). `app.js` is wrapped in a block, so its names are private.
+
+Lines are long and dense. Match that style, keep the short comments that say *why*, and do not reformat files you are not changing: it would hide the real change.
+
+## Units of measure
+
+- Map: 5000 x 1587 map units, Mercator, longitude -133 to 150, latitude 4 to 68. `W.ll(x, y)` gives longitude and latitude, `W.km(...)` real distance.
+- Time: `W.t` in seconds. `DAY = 40` seconds is one game day. The game steps in at most 0.05 s: `W.tick(.05)`.
+- Money, oil and chips are stocks and the rates are per day. Power is a balance in GW, made against used. Short power slows factories.
+
+## Game rules as built
+
+**Countries.** `U` United States, `E` Europe, `K` United Kingdom, `J` Japan, `T` Türkiye are bloc `W`. `R` Russia, `C` China, `P` Iran, `I` India are bloc `O`. `N` is neutral. Blocs live in `BLOC` and change when a beaten country becomes an ally. Use `foe(a, b)` and `pal(a, b)`, never compare blocs by hand.
+
+**Types.** Each country has a type `a`, `b` or `c`, which decides the units it can ever build and gives three perks. Types are shown **only as a symbol**: no name, no flag, no label like "communist". Types hold these unit rows: `a` = U and E, `b` = R and C, `c` = M (mixed buyers).
+
+**Land.** A province has zones. An army that walks over an empty enemy zone takes it at once. A zone with enemy troops in it stays theirs until they are beaten. Taking the city zone takes the buildings. Land with no link to a city is cut off and its armies run dry after 18 seconds.
+
+**Battles.** One round of fire every 1.25 s. A side breaks at 30% strength. Push beats Flank beats Dig in beats Push, +30% damage. Each extra direction of attack +20%. Mountains and cities protect the defender.
+
+**Winning.** Each country has a will of 100: capital 44, other home cities 56, army losses up to 25, blackout up to 19 (`WILL`). At 0 it surrenders and the player picks annex or ally. No enemies left means victory.
+
+**Buildings.** 6 slots in a city, 3 in other provinces (`W.slots`). A building works when `made >= 1` and `hp >= 40` (`W.live`). Never put more buildings in a province than it has slots: `W.bpos` has exactly 6 positions and will throw.
+
+**Air.** Aircraft that need a runway (`winged(u)`) live inside an airport (`b.w` = ready, `b.r` = rearming, 12 places) and never inside an army. Helicopters and small drones do travel with armies. New aircraft drive from the factory to an airport by truck. Jobs in `W.sortie(side, field, mix, job, target)`: `strike`, `cap` (patrol), `drop` (supply), `ferry` (move base). Radar makes air defence and fighters react by themselves; stealth is seen at half range.
+
+**Trucks, drones, nets.** Trucks carry oil, chips and new aircraft. FPV teams hunt them and hit 60% of the time, 10% where the province has nets.
+
+**Satellites.** From a launch site, at most 3 per country, 320 seconds each. They reveal armies and add 20% to air strikes below them.
+
+**Cyber.** Odds in `hackOdds`: 65%, minus 18% per alert level of the target, minus 45% if it hardened its networks. One hack every 26 s. Keep it from becoming overpowered.
+
+**Computer players.** `think` moves armies, `raid` fires missiles, `invest` builds and buys, `hackAI` hacks (all `world.js`), `W.plan` runs aircraft (`air.js`). They play by the same prices as the player, but they are **not** limited by fog of war yet.
+
+## Saving
+
+- `localStorage['iron-meridian']`: account level and record. `localStorage['iron-meridian-war']`: the running war, written every 10 seconds, when the page is hidden and when it closes.
+- The save format is `W.save()` / `W.restore()` with `v: 6`. If you change its shape, raise the number everywhere it is checked (`grep "v === 6\|v: 6"` in `app.js` and `world.js`), or old saves will break the game. `tests/sim.js` checks that a save loads back the same.
+- `restore` expects a fresh world: call `W.reset()`, `W.load(D)`, then `W.restore(d)`.
+- `window.claude` is only there when the game runs as a Claude artifact; it syncs the account for signed-in players. Every use must keep working when it is missing.
+
+## Common jobs
+
+**Add a unit.** Add a row to the right branch in `TREE` (`units.js`); the columns are explained at the top of the file. Classes: `inf at tank art aa ftr bmb drn owa msl car`. In rows U, E, R and C the branch sorts itself by year, row M keeps the written order and may name a shared unit by its id. Optional: `GRADE` for quality 1 to 1.35, `STEALTH`, `RUNWAY`, `HEAVY`, `FPV`, `HUNT`, and `READY` in `world.js` for units known from the start. To borrow another unit's drawing give `{ art: 'otherId' }` as the last column. Then add its drawings.
+
+**Drawings a unit needs** (`art/<id>-<view>.svg`):
+
+| View | Meaning | Needed by |
+|---|---|---|
+| `s` | side, nose to the right | everything except the arrow-shaped one-way drones |
+| `t` | from above, nose to the right | everything on the map; missiles only use `s` |
+| `b` | squad of soldiers | foot infantry; also add the id to `SQUAD` in `sprites.js` |
+| `p` | line drawing, one colour | the "Drawing" tab in the tree |
+
+**Add a building.** `BUILD` and `GROUP`, starting places in `PLANTS`, drawings `<id>-s` and `<id>-t`, and let `invest` build it.
+
+**Add a panel or a mode.** A `data-go` button in `#dock`, an HTML builder like `cyberH()`, then hook it into `open` and `sheet` in `app.js`. Panels redraw about five times a second through `put()`, which only patches what changed, so build HTML from state and never keep state in the page.
+
+**Balance.** Run at least 20 wars: open four terminals or run `node tests/sim.js 5` four times at once. Aim for the West holding 40 to 60% on average. Single wars swing between 20 and 85%, so a few wars prove nothing. The last measured average was about 48% over 24 wars.
+
+**Change the map.** Edit `tools/map/provinces.json` (name, longitude, latitude, owner, `city`), then:
+
+```bash
+pip install numpy scipy pillow
+python3 tools/map/coast.py     # about 40 s, writes geo3.json
+python3 tools/map/zones.py     # writes geo.json
+```
+
+This rebuilds the current `geo.json` exactly when nothing is edited. City names are used as keys in `PLANTS`, `START`, `RICH` and `cap`, so rename there too. Changing zones breaks saved wars: raise the save number. `tools/map/satellite/` holds the five scripts that made the satellite picture; they download many gigabytes of open data and are not needed for normal work. They need the Natural Earth raster `NE2_HR_LC_SR_W_DR` in `satellite/ne/` and empty `sat1/`, `sat/` and `dem/` folders, and run inside `satellite/`.
+
+## Art: the most important quality rule
+
+The owner's benchmark is `art/f22-s.svg` and `art/f22-t.svg`. A set of simple hand-drawn SVGs was rejected as "clipart" and "low detail". **Never hand-write SVG shapes for units, vehicles or buildings.** Every drawing is made from a real 3D shape: lit, shadowed, reduced to a few flat colours and traced.
+
+```bash
+pip install numpy opencv-python pillow        # and a C compiler
+cd tools/art
+python3 import_ac.py f22 path/to/F-22.ac "pilot|bomb|bay" "#6d767c,#5f686e" 0.6   # FlightGear model in; skip parts, paint, strength
+python3 scene.py radar                        # or build a shape in code with the Sc kit
+python3 draw.py f22 stp                       # writes out/f22-s.svg, -t.svg, -p.svg
+```
+
+- Look at the result next to the F-22 on a grey-green background before copying it to `art/`. Check for missing panels, stray wheels, pilots and holes.
+- `K=8 python3 draw.py ...` sets the number of colours. More colours means more detail and bigger files. Aim for under about 60 KB a file.
+- Open aircraft models: the FGMEMBERS mirrors on GitHub. They are GPL. Add every new source to the credits in `index.html` and `README.md`.
+- `icons.py` traces the branch symbols (`GL` in `app.js`) from the same models.
+- `reference/` holds the older Blender and Node scripts that made the soldiers, ground vehicles and the jets without a free model. They are kept to show how, and **do not run as they are**: they need Blender's `bpy`, the model folders and some helper files that are not here.
+- Real shapes only. If a shape is a stand-in, say so. Known stand-ins: Su-30, Su-35, J-16 and Su-34 share the Su-27 body, Ka-52 uses the Ka-50 body, the T-90S uses the T-72B3 drawing, mixed-buyer squads use the European ones. J-20, J-35, J-10C, JH-7, H-6K, Tu-160, Z-10, Y-20, Rafale and Gripen were shaped by hand from published sizes.
+
+## Design direction
+
+Decisions the owner has already made. Do not undo them.
+
+- Modern, realistic, a serious war mood. An app, not a presentation: dark neutral liquid glass, soft gradients, detailed borders, smooth movement.
+- Mostly 2D. No 3D engine, no live 3D renders.
+- Zoomed out shows only symbols, zoomed in shows the models (`NEAR` in `app.js`).
+- Army symbols: blue square for friends, red diamond for enemies, with a silhouette of the branch. The reach circle stays faint.
+- Controls stay easy: drag an army anywhere, or tap it and tap the map. Armies move in smooth paths, not zig-zags.
+- Always show how a fight works: odds, tactics, what a unit is strong against and what it should fear.
+- The tree shows only what the country can build as open. Other types' branches stay visible but locked.
+- Start flow: account level, Join new game, the WW3 world, pick a country with its type symbol and benefits.
+- Radar is calm: a clean ring, the sweep only in Air mode.
+- Different from Call of War, and faster. Do not copy its art, names or text.
+- Real names, years, weapons and ranges from public sources, rounded. Never invent a figure and present it as real; game values are marked as game values.
+
+Interface rules: works at 390, 768 and 1360 px wide with no sideways scrolling, touch targets at least 44 px, text at least 13 px, respects `prefers-reduced-motion` (`calm` in `app.js`), and `esc()` around any text that could come from outside. Words on screen are short and plain.
+
+## Known limits and good next steps
+
+- No sound or music.
+- Computer players see through the fog of war.
+- Single player only. The WW3 card is the only world.
+- Account sync inside Claude and speed on a real phone are untested. Speed was only measured on a machine without a graphics card.
+- Unit figures are rounded and not all checked one by one. Iran uses the Russian unit list as an approximation.
+- Border detail is made to look natural and is not surveyed.
+
+## Working agreement
+
+- Be concise and honest. Say what was not tested. If another way is better, say so.
+- Do not over-engineer: no framework, build step or library without asking.
+- Small, focused commits with a clear message. Do not commit `node_modules`, `tests/out`, or model files.
+- This repository is public. Never commit keys, tokens or personal details.
+- The Claude artifact version of the game is a separate copy. Pushing here does not update it.

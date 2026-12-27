@@ -1,0 +1,17 @@
+UC='|UC_|^axe|^roue|^porte[ADG]|^gear|nosewheel|support.*gun_'
+W2='UC|^axe[ADG]|^roue|^porte[ADG]'
+OPT={
+'f22':dict(src='f22b',skip='^object|cone|party|hat|probe|oiltank|holder|_bay|bay|rocket|9xd|base$|FlameModel|^Line0|MainDoor|Gear|AIM|cover|chock|pin|formation|light|refeul|fueldoor',),
+'f16':dict(),'f35':dict(),'f15ex':dict(canopy=[(1.2,5.3,.46,.62,.85)],paint=('#5d656b','#50585e'),k=1.),'b1b':dict(skip='gbu|bay|aces|^fin|missile|agm|rack'),'b2':dict(),'a10':dict(),'mq9':dict(),
+'ah64':dict(gr=.3,paint=('#5a5c48','#4c4e3d'),k=.8,dk=.004,skip='rotor|sphere',rx=-5.65,rz=3.8,rotor=(4,7.3,.53,0),),
+'mirage':dict(skip=W2+'|BIPLACE'),'m2000d':dict(src='mirage',skip=W2+'|MONOPLACE',paint=('#56604a','#4b5450'),k=.62),
+'typhoon':dict(skip='light|strobe|beacon|gear|lens|blah'),'tornado':dict(),
+'tiger':dict(gr=.3,skip=W2,rotor=(4,6.5,.45,0)),
+'mig29':dict(paint=('#5a676c','#4c5a55'),k=.7,canopy=[(-6.3,-1.9,.44,.72,.78)]),
+'su30':dict(src='su27',skip='UC',livery=('Su-27_Flanker_P01.png','Liveries/USSR582IAP.png')),
+'su35':dict(src='su27',skip='UC',livery=('Su-27_Flanker_P01.png','Su-27_Flanker_P01.png'),paint=('#3f4d58','#36434d'),k=.45),
+'j16':dict(src='su27',skip='UC',livery=('Su-27_Flanker_P01.png','Liveries/PLAAF2Div.png'),paint=('#6b757b','#5c666c'),k=.5),
+'su57':dict(paint=('#5c6a74','#4c5963'),k=.62),'su25':dict(),'ka52':dict(skip=W2,rotor=(3,7.25,.53,1.3),livery=('texture.png','Liveries/2048x2048/RussianAA.png')),
+}
+OPT.update({'c17':dict(paint=('#8f979d','#848c92'),k=1.),'c130':dict(paint=('#858f96','#79838a'),k=1.),'a400m':dict(paint=('#8b949a','#7f888e'),k=1.,dk=.002),'il76':dict(paint=('#97a2a9','#8b969d'),k=1.),'mtvr':dict(paint=('#5f6a45','#525c3b'),k=.8)})
+PL['a400m']=('X_A400M/Models/A-400M','^object.141$|gear|shadow|cargo-bay|^props'); 

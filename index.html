@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Iron Meridian</title>
+<meta name="claude:search" content="Playable modern war strategy game in the browser. The player leads one of nine countries on a real satellite map and takes land zone by zone by walking on it. Break a country's will to fight, then annex it or make it an ally. Run power, oil and chips, fly jets from airports, guard truck convoys from FPV drones with nets, launch satellites and missiles, hack grids, and research a military tree. Fictional war, similar in genre to Call of War.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=Barlow+Semi+Condensed:wght@500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<canvas id="map" aria-label="World map"></canvas><canvas id="over" aria-hidden="true"></canvas>
+<div id="armies"></div><div id="tip" hidden></div>
+<header>
+  <button class="pill" id="who" aria-label="Main menu"><span id="flag"></span><span id="whoN"></span><span id="whoK"></span></button>
+  <div class="pill" id="res" aria-label="Resources"></div>
+  <div class="pill" id="clock"><b id="time"></b><button data-s="0" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button><button data-s="1" class="on">1×</button><button data-s="3">3×</button><a href="#fights" aria-label="How to play">?</a></div>
+</header>
+<div id="fx" aria-live="polite"></div>
+<div id="toast" aria-live="polite"></div>
+<div id="pos" aria-hidden="true"></div>
+<div id="zoom"><button data-z="1.4" aria-label="Zoom in">+</button><button data-z=".71" aria-label="Zoom out">−</button></div>
+<nav id="dock" aria-label="Commands"><i id="lens" aria-hidden="true"></i>
+  <button data-go="map"><svg viewBox="0 0 24 24"><path d="M9 3L3 5.500V21l6-2.500 6 2.500 6-2.500V3l-6 2.500zm0 2.200l6 2.500v11.100l-6-2.500z" fill-rule="evenodd"/></svg>Map</button>
+  <button data-go="place"><svg viewBox="0 0 24 24"><path d="M3 21V10l6 4v-4l6 4V3h3l1 7h2v11z"/></svg>Build</button>
+  <button data-go="strike"><svg viewBox="0 0 24 24"><path d="M21 3c-5 0-9 2-12 6l-5 1-1 3 4 1 3 3 1 4 3-1 1-5c4-3 6-7 6-12zM4 17l-2 5 5-2z"/></svg>Strike</button>
+  <button data-go="air"><svg viewBox="0 0 24 24"><path d="M12 1.200l1.700 5.300.5 3.500 7.300 5v2l-7-1.700-.4 3.200 3 2.300v1.700L12 21.300l-5.100 1.200v-1.700l3-2.300-.4-3.200-7 1.700v-2l7.300-5 .5-3.500z"/></svg>Air</button>
+  <button data-go="cyber"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 4h20v13H2zM8 19h8v2H8zM6 8l3 2.500L6 13v2l5-4.500L6 6zM12 13h6v2h-6z"/></svg>Cyber</button>
+  <button data-go="eco"><svg viewBox="0 0 24 24"><path d="M3 21V11h4v10zM10 21V3h4v18zM17 21v-7h4v7z"/></svg>Power</button>
+  <button data-go="tree"><svg viewBox="0 0 24 24"><path d="M3 3h6v6H7v4h4v-2h6v6h-6v-2H7v2h2v4H3v-4h2V9H3zM15 3h6v6h-6z"/></svg>Tree</button>
+</nav>
+<section id="sheet" aria-label="Details" hidden></section>
+<section id="deal" role="dialog" aria-label="War news" hidden></section>
+<section id="fight" hidden>
+  <div class="fh"><div><h2 id="fTitle"></h2><p id="fSub"></p></div><button id="fIr" aria-pressed="false">Thermal</button><button id="fClose" class="x" aria-label="Back to map"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+  <div class="bal"><b id="fA"></b><i><u id="fBar"></u><s></s><s></s></i><b id="fB"></b></div>
+  <div class="cv"><canvas id="fCv" aria-label="Battle"></canvas><p id="fLine"></p></div>
+  <div id="fCmd"></div>
+</section>
+<section id="menu" aria-label="Main menu" hidden><canvas id="mBg" aria-hidden="true"></canvas><div id="mAct"></div><div id="mTop"><h1>Iron Meridian</h1></div><div id="mBar"></div></section>
+<p id="load"><b>Iron Meridian</b><span id="loadmsg">Loading the map</span></p>
+<main id="fights" class="page" hidden>
+  <div class="top"><h2>How to play</h2><a class="btn main" href="#map">Back to map</a></div>
+  <div class="body">
+    <div class="how">
+      <section><h3>Take land</h3><p><b>Walk on it and it is yours.</b>Drag an army anywhere. Every empty zone it crosses turns your colour. A zone held by enemy troops stays theirs until you beat them.</p><p><b>Reach the city to get what is in it.</b>Its factories, power plants and missile bases become yours.</p><p><b>Cut them off.</b>Land with no link to a city its owner holds goes striped and collapses. Armies trapped inside run out of supply.</p></section>
+      <section><h3>Win battles</h3><p><b>Bring the right units.</b>Two armies meet and fire every 1.25 seconds. A side breaks at 30% strength and falls back, or is lost if it has nowhere to go.</p><p><b>Win the tactics.</b>Push beats Flank, Flank beats Dig in, Dig in beats Push, for 30% more damage. You see the enemy switch 3 seconds early.</p><p><b>Attack from two sides.</b>Each extra direction adds 20%. Cities and mountains protect the defender, so call in guns and jets.</p></section>
+      <section><h3>Take over a country</h3><p><b>Break its will to fight.</b>It starts at 100. Losing the capital costs 44, all other home cities 56, army losses up to 25 and a blackout up to 19.</p><p><b>At 0 it surrenders.</b>You choose: annex it and own everything that is left, or make it an ally that fights for you and pays you.</p><p><b>You win when every enemy has surrendered.</b>Your own will counts too. Bombing power plants wears a country down without a single tank.</p></section>
+      <section><h3>Rule the sky</h3><p><b>Planes live at airports.</b>New ones travel there by truck. Open Air, pick planes, tap a target. They fly out, strike, come home and rearm.</p><p><b>Radar does the watching.</b>What it sees, air defence and fighters attack by themselves. Stealth jets are found late.</p><p><b>Satellites lift the fog.</b>Enemy armies far from your land stay hidden until something of yours is near or a satellite passes over.</p></section>
+      <section><h3>Keep the trucks rolling</h3><p><b>Oil and chips drive to the next city.</b>So do new planes. If the truck burns, the load is gone.</p><p><b>FPV teams hunt trucks.</b>Put nets over a province and 9 in 10 of those drones miss.</p><p><b>Cargo planes feed the front.</b>They drop supplies to cut-off armies and make airports rearm twice as fast.</p></section>
+    </div>
+    <div class="prac"><nav id="presets" aria-label="Example battles"></nav>
+      <div class="cv"><canvas id="pCv" aria-label="Practice battle"></canvas><p id="pLine"></p></div>
+      <div class="setup"><div id="pA"></div><div class="mid"><b id="pOdds"></b><span id="pLoss"></span><button id="pGo" class="main">Start battle</button><div id="pGround" class="seg" role="group" aria-label="Ground"></div></div><div id="pB"></div></div>
+      <div class="scroll"><table id="chart"></table></div>
+    </div>
+    <section id="cred"><h3>Credits</h3>
+      <p>Map: contains modified Copernicus Sentinel data 2021, processed by <a href="https://esa-worldcover.org" target="_blank" rel="noopener">ESA WorldCover</a> (CC BY 4.0). Land cover colours from <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a>. Height and sea depth from Terrain Tiles by Mapzen, on AWS.</p>
+      <p>Every unit is a vector drawing. Most aircraft are traced from open models made for the FlightGear flight simulator: <a href="https://github.com/FGMEMBERS" target="_blank" rel="noopener">FGMEMBERS</a>, <a href="https://github.com/PaoloAmoroso/F-35A" target="_blank" rel="noopener">F-35A</a>, <a href="https://github.com/racerretrocoder/Flightgear-F-22A-Raptor" target="_blank" rel="noopener">F-22A</a>, <a href="https://github.com/IAHM-COL/EF-Typhoon" target="_blank" rel="noopener">Typhoon</a> and <a href="https://github.com/ShFsn/Su-57" target="_blank" rel="noopener">Su-57</a>, under the GNU GPL. The C-17, C-130, A400M, Il-76 and the supply truck come from there too. Soldiers use the public domain body from <a href="https://github.com/makehumancommunity/makehuman" target="_blank" rel="noopener">MakeHuman</a>. Everything else was designed for this game.</p>
+    </section>
+  </div>
+</main>
+<main id="tree" class="page" hidden>
+  <div id="chips" role="group" aria-label="Branches"></div>
+  <div id="lanes"></div>
+  <section id="hero" aria-label="Unit"><button id="less" class="x" aria-label="Close details"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div class="pic"><img id="spin" alt=""><div id="plan" aria-hidden="true"></div></div><div id="panes" class="seg" role="group" aria-label="Picture"><button data-pane="art" class="on">In colour</button><button data-pane="plan">Drawing</button></div><div id="facts"></div></section>
+</main>
+<script src="units.js"></script>
+<script src="economy.js"></script>
+<script src="combat.js"></script>
+<script src="sprites.js"></script>
+<script src="scene.js"></script>
+<script src="battle.js"></script>
+<script src="world.js"></script>
+<script src="air.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
