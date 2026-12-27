@@ -101,6 +101,44 @@ def factories():
         for i in range(4):s.box(17+i*4,-5,0,3.6,7,3,(RD,GRY,OLV,YL)[i])
         s.save(k)
 
+def logistics():
+    for k in ('steel','farm','dockyard'):
+        s=Sc()
+        s.box(0,0,-.8,85,58,.65,GRS if k=='farm' else CON)
+        if k=='steel':
+            hall(s,-11,3,44,28,12,STL,13,GRY,False,4)
+            for x in (4,13,22):
+                s.cyl(x,13,0,2.1,22,GRY);s.cyl(x,13,18,2.2,2,RD)
+            for y in (-10,0,10):tank_(s,30,y,4.7,7)
+            s.tube((-33,-17,2),(34,-17,2),.6,YL)
+        elif k=='farm':
+            for j in range(12):
+                s.box(-7,-22+j*4,0,56,1.9,.26,['#79884b','#68823d'][j%2])
+            hall(s,29,1,16,19,6,OLV,5,RD,True,0)
+            for y in (-13,13):tank_(s,29,y,5,11)
+        else:
+            s.box(0,0,-.14,44,15,.2,ASP);s.box(0,9,.03,51,2,1.5,STL)
+            s.box(0,-9,.03,51,2,1.5,STL);s.box(-22,0,.03,2,17,1.5,STL)
+            hall(s,2,19,42,14,9,GRY)
+            for x in (-30,29):lat(s,x,-11,0,4,1.6,20,5,YL)
+            s.tube((-30,-11,20),(-15,-2,20),.4,YL)
+        s.save(k)
+
+def fleets():
+    for k in ('destroyer','submarine'):
+        s=Sc()
+        if k=='submarine':
+            s.lathe((-58,0,0),(1,0,0),[(0,0),(12,4),(30,6),(90,6),(108,5),(116,0)],['#232e37','#2a3943'],56)
+            s.box(8,0,4,18,4,8,DK);s.cyl(10,0,12,.5,5,STL)
+            s.box(-44,0,0,8,24,.75,DK);s.box(4,0,8,5,17,.75,DK)
+        else:
+            s.lathe((-63,0,0),(1,0,0),[(0,0),(3,7),(28,10),(80,10),(110,8),(126,0)],GRY,16)
+            s.box(0,0,5,70,12,3,ASP);s.box(5,0,8,42,11,7,GRY);s.box(19,0,15,16,10,5,STL)
+            s.box(22,0,18,12,10,2,GLS);mast(s,15,0,32)
+            for x in (-30,-24,-18):s.box(x,0,8,4,9,.5,STL)
+            s.box(38,0,4,8,6,6,GRY);s.tube((39,0,9),(54,0,11),.65,STL)
+        s.save(k)
+
 def airport():
     s=Sc();s.box(0,0,-1,156,100,.9,GRS);s.box(0,-36,-.12,152,17,.2,ASP);s.box(0,-17,-.12,152,8,.19,ASP)
     for x in(-68,-24,24,68):s.box(x,-26,-.13,9,14,.2,ASP)
@@ -241,4 +279,4 @@ def skin():
             T.append(json.dumps(t))
         np.savez(G+k+'-m.npz',**{**D,'T':np.array(T)})
 for f in (sys.argv[1].split(',') if len(sys.argv)>1 else ['radar','space','fpv','sat','brahmos']):globals()[f]()  # airport, cars, props and skin work on imported models (mtvr, c17, c130, a400m, il76, f35...)
-J=json.load(open('meta.json'));J['meta'].update({k:{'k':'bld','n':'U'} for k in('air','radar','space','airworks','armorworks','missileworks','hub')});J['meta'].update({k:{'k':'air','n':'U'} for k in('car-plane','car-oil','car-chips','car-ship','fpv','sat')});J['meta']['brahmos']={'k':'missile','n':'U'};json.dump(J,open('meta.json','w'))
+J=json.load(open('meta.json'));J['meta'].update({k:{'k':'bld','n':'U'} for k in('air','radar','space','airworks','armorworks','missileworks','hub')});J['meta'].update({k:{'k':'air','n':'U'} for k in('car-plane','car-oil','car-chips','car-ship','fpv','sat')});J['meta'].update({k:{'k':'bld','n':'U'} for k in ('destroyer','submarine','steel','farm','dockyard')});J['meta']['brahmos']={'k':'missile','n':'U'};json.dump(J,open('meta.json','w'))

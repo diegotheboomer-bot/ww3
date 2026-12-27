@@ -24,30 +24,31 @@
   /* ---------- sorties */
   const make = (s, id, n, k, x, y, home, T) => ({ id: nid++, s, u: UNIT[id], n, k, x, y, x0: x, y0: y, home, T, st: k === 'ferry' ? 'back' : 'go', t: 0, up: 0, h: Math.atan2(T.y - y, T.x - x), gun: 1 + rnd() });
   W.inRange = (f, id, x, y) => W.km(f.x, f.y, x, y) <= reachKm(UNIT[id]);
-  const aimOf = T => T.a ? T.a : T.b ? (([x, y]) => ({ x, y }))(W.bpos(T.p, Math.max(0, P()[T.p].b.indexOf(T.b)))) : T;
+  const aimOf = T => T.convoy || (T.a ? T.a : T.b ? (([x, y]) => ({ x, y }))(W.bpos(T.p, Math.max(0, P()[T.p].b.indexOf(T.b)))) : T);
   /* T: an army {a}, a building {p, b}, an airport {f} or a spot {x, y}. One group per aircraft type */
-  W.sortie = (s, f, mix, k, T) => { const q = aimOf(T); if (!W.live(f.b)) return 0; let N = 0; for (const [id, want] of mix) { const n = Math.min(want, f.b.w[id] || 0, Math.floor(W.R[s].o)); if (n < 1 || !W.inRange(f, id, q.x, q.y)) continue; if (!(f.b.w[id] -= n)) delete f.b.w[id]; W.R[s].o -= n; const g = make(s, id, n, k, f.x, f.y, f.b, { ...T, x: q.x, y: q.y }); g.up = -N * .35; W.air.push(g); N += n; } if (N) W.on('takeoff', { s, k, n: N, f, T }); return N; };
+  W.sortie = (s, f, mix, k, T) => { const q = aimOf(T); if (!W.live(f.b) || !P().some(p=>p.o===s && p.b.includes(f.b))) return 0; let N = 0; for (const [id, want] of mix) { const n = Math.min(want, f.b.w[id] || 0, Math.floor(W.R[s].o)); if (n < 1 || !W.inRange(f, id, q.x, q.y)) continue; if (!(f.b.w[id] -= n)) delete f.b.w[id]; W.R[s].o -= n; const g = make(s, id, n, k, f.x, f.y, f.b, { ...T, x: q.x, y: q.y }); g.up = -N * .35; W.air.push(g); N += n; } if (N) W.on('takeoff', { s, k, n: N, f, T }); return N; };
   /* the airport that can help most at a spot: its ready strike aircraft */
   W.near = (s, x, y) => { let best = null; for (const f of W.fields(s)) { const mix = Object.entries(f.b.w).filter(([id]) => /bmb|drn|ftr/.test(UNIT[id].c) && W.inRange(f, id, x, y)).sort((a, b) => bomb(UNIT[b[0]]) - bomb(UNIT[a[0]])); let room = 4; const M = []; for (const [id, n] of mix) { const k = Math.min(room, UNIT[id].c === 'ftr' ? n - 1 : n); if (k > 0) { M.push([id, k]); room -= k; } } const n = M.reduce((a, q) => a + q[1], 0), d = hyp(f.x - x, f.y - y); if (n && (!best || n * 200 - d > best.v)) best = { f, mix: M, n, v: n * 200 - d }; } return best; };
   function hitGround(f) {
     const d = bomb(f.u) * f.n * (W.eye(f.s, f.x, f.y) ? 1.2 : 1); let T = f.T, lost = 0, broke = false; if (T.a && T.a.dead) T = { a: W.armies.find(a => foe(a.side, f.s) && near2(a, f) < 70) };
+    if (T.convoy) { if (!T.convoy.gone && foe(T.convoy.s,f.s)) wreck(T.convoy,f.s,'air'); return; }
     if (T.b) { const p = P()[T.p], i = p.b.indexOf(T.b); if (i >= 0 && foe(p.o, f.s)) { T.b.hp -= d * .75; W.scorch(T.b, p.o, d); if (T.b.hp <= 0) { p.b.splice(i, 1); if (T.b.k === 'air') W.evac(T.b, p.o); broke = true; } W.on('impact', { m: {}, dead: false, x: f.T.x, y: f.T.y, r: 30 }); } }
     else if (T.a) { const w = T.a.fight, a = T.a; lost = W.strikeArmy(a, d); W.on('impact', { m: {}, dead: false, x: a.x, y: a.y, r: 26 }); if (w) { const i = w.list[0].includes(a) ? 0 : 1; W.on('call', { f: w, k: 'jets', i, n: lost }); } }
     if (T.a || T.b) W.on('bombed', { s: f.s, f, T, lost, broke });
   }
   const steer = (f, x, y, dt, v) => { const w = Math.atan2(y - f.y, x - f.x), d = Math.atan2(Math.sin(w - f.h), Math.cos(w - f.h)), r = 2.4 * dt * (hyp(x - f.x, y - f.y) < 60 ? 1.7 : 1); f.bank = Math.max(-1, Math.min(1, d * 2)); f.h += Math.max(-r, Math.min(r, d)); f.x += Math.cos(f.h) * v * dt; f.y += Math.sin(f.h) * v * dt; };
   function fly(f, dt) {
-    if (f.gone) return; f.up += dt; if (f.up < 0) return; f.t += dt; const v = fast(f.u) / W.kmPerUnit(f.y) * Math.min(1, .25 + f.up * .5), T = f.T; if (T.a && !T.a.dead) { T.x = T.a.x; T.y = T.a.y; }
-    if (f.st === 'go' && (f.t > 300 || (T.a && !W.inRange({ x: f.x0, y: f.y0 }, f.u.id, T.x, T.y)))) f.st = 'back';
+    if (f.gone) return; f.up += dt; if (f.up < 0) return; f.t += dt; const v = fast(f.u) / W.kmPerUnit(f.y) * Math.min(1, .25 + f.up * .5), T = f.T; if (T.convoy && !T.convoy.gone) { T.x = T.convoy.x; T.y = T.convoy.y; } if (T.a && !T.a.dead) { T.x = T.a.x; T.y = T.a.y; }
+    if (f.st === 'go' && (f.t > 300 || ((T.a || T.convoy) && !W.inRange({ x: f.x0, y: f.y0 }, f.u.id, T.x, T.y)))) f.st = 'back';
     if (f.st === 'go') { steer(f, T.x, T.y, dt, v); if (hyp(T.x - f.x, T.y - f.y) < (f.k === 'cap' ? 20 : 5)) { if (f.k === 'strike') { hitGround(f); f.st = 'back'; } else if (f.k === 'drop') { if (!T.a.dead) { T.a.fed = 30; T.a.dry = 0; W.on('fed', { s: f.s, a: T.a }); } f.st = 'back'; } else if (f.k === 'haul') { if (P().some(p => p.o === f.s && p.b.includes(T.b2))) { T.b2.sup = 60; W.on('supplied', { s: f.s, b: T.b2 }); } f.st = 'back'; } else { f.st = 'on'; f.t = 0; } } return; }
-    if (f.st === 'on') { const e = f.foe; if (e && e.n > 0 && hyp(e.x - T.x, e.y - T.y) < 210) steer(f, e.x, e.y, dt, v); else { const a = Math.atan2(f.y - T.y, f.x - T.x) + .7; steer(f, T.x + Math.cos(a) * 58, T.y + Math.sin(a) * 58, dt, v * .75); } if (f.t > 40) f.st = 'back'; return; }
+    if (f.st === 'on') { const e = f.foe; if (e && e.n > 0 && hyp(e.x - T.x, e.y - T.y) < 210) steer(f, e.x, e.y, dt, v); else { const a = Math.atan2(f.y - T.y, f.x - T.x) + .7; steer(f, T.x + Math.cos(a) * 58, T.y + Math.sin(a) * 58, dt, v * .75); } if (f.t > (f.u.radar ? 110 : 40)) f.st = 'back'; return; }
     /* home, or the nearest airport still ours */
     let own = P().some(p => p.o === f.s && p.b.includes(f.home)); if (!own) { const q = closest(W.fields(f.s, 1).filter(q => held(q.b) < ROOM), f.x, f.y); if (!q) { f.gone = 1; W.R[f.s].loss += f.n; return W.on('grounded', { s: f.s, n: f.n }); } f.home = q.b; }
     const [x, y] = place(f.home), d = hyp(x - f.x, y - f.y); f.down = d < 60 ? d / 60 : 1; steer(f, x, y, dt, v * (d < 60 ? .45 + .55 * d / 60 : 1)); if (d < 5) { f.gone = 1; land(f.home, f.u.id, f.n, f.k === 'ferry' ? 4 : 22 / (kind(f.s).air || 1)); }
   }
 
   /* ---------- radar: who sees what. A hacked country sees half as far; stealth aircraft are found late */
-  let eyes = []; function scan() { eyes = []; const dim = s => (W.R[s].fx.radar > 0 ? .5 : 1) * (kind(s).eye || 1); P().forEach((p, i) => { if (BLOC[p.o]) p.b.forEach((b, j) => { const r = { radar: 270, air: 130, shield: 125 }[b.k]; if (r && W.live(b)) { const [x, y] = W.bpos(i, j); eyes.push({ s: p.o, x, y, r: r * dim(p.o), k: b.k }); } }); }); for (const a of W.armies) if (a.units.some(u => UNIT[u[0]].c === 'aa')) eyes.push({ s: a.side, x: a.x, y: a.y, r: 110 * dim(a.side), k: 'aa' }); for (const f of W.air) if (f.u.c === 'ftr') eyes.push({ s: f.s, x: f.x, y: f.y, r: 120 * dim(f.s), k: 'ftr' }); W.eyes = eyes; for (const f of W.air) f.vis = pal(f.s, W.me) || !!BLOC[W.me] && W.spotted(f.x, f.y, W.me, STEALTH.has(f.u.id) ? .5 : 1); }
+  let eyes = []; function scan() { eyes = []; const dim = s => (W.R[s].fx.radar > 0 ? .5 : 1) * (kind(s).eye || 1); P().forEach((p, i) => { if (BLOC[p.o]) p.b.forEach((b, j) => { const r = { radar: 270, air: 130, shield: 125 }[b.k]; if (r && W.live(b)) { const [x, y] = W.bpos(i, j); eyes.push({ s: p.o, x, y, r: r * dim(p.o), k: b.k }); } }); }); for (const a of W.armies) if (a.units.some(u => UNIT[u[0]].c === 'aa')) eyes.push({ s: a.side, x: a.x, y: a.y, r: 110 * dim(a.side), k: 'aa' }); for (const f of W.air) if (f.up > 0 && (f.u.c === 'ftr' || f.u.radar)) eyes.push({ s: f.s, x: f.x, y: f.y, r: (f.u.radar ? 380 : 120) * dim(f.s), k: f.u.radar ? 'aew' : 'ftr' }); W.eyes = eyes; for (const f of W.air) f.vis = pal(f.s, W.me) || !!BLOC[W.me] && W.spotted(f.x, f.y, W.me, STEALTH.has(f.u.id) ? .5 : 1); }
   W.spotted = (x, y, s, hide = 1) => eyes.some(e => pal(e.s, s) && hyp(e.x - x, e.y - y) < e.r * hide);
   W.watched = (x, y, s) => eyes.some(e => e.k === 'radar' && pal(e.s, s) && hyp(e.x - x, e.y - y) < e.r); const hide = f => STEALTH.has(f.u.id) ? .5 : 1;
   const shoot = (s, x, y, f, odds, kind_) => { W.sams.push({ s, x, y, f, t: 0, d: Math.max(.5, Math.min(1.3, hyp(f.x - x, f.y - y) / 130)), hit: rnd() < odds * (STEALTH.has(f.u.id) ? .6 : 1), k: kind_ }); };
@@ -69,10 +70,23 @@
   function send(s, k, i, x1, y1, more) { const p = P()[i], r = road(p.x, p.y, x1, y1); if (!r) return false; W.cars.push({ id: nid++, s, k, x: p.x, y: p.y, path: r.slice(1).map(q => [...q]), h: 0, ...more }); return true; }
   W.haul = (i, id) => { const p = P()[i], f = closest(W.fields(p.o, 1).filter(f => held(f.b) < ROOM), p.x, p.y); if (!f || !send(p.o, 'plane', i, f.x, f.y, { u: id, b: f.b })) { W.base(p.o, id, 1, p.x, p.y) && W.pay(p.o, W.cost(UNIT[id], p.o), -1); return; } W.on('hauled', { s: p.o, id, from: i, to: f.p }); };
   function goods(p, i, dt) { if (!BLOC[p.o] || (p.ct -= dt) > 0) return; p.ct = 16 + rnd() * 5; const g = p.cg; if (g.o + g.c < 1) return; const t = P().map((q, j) => j).filter(j => j !== i && P()[j].o === p.o && P()[j].t === 'city' && hyp(P()[j].x - p.x, P()[j].y - p.y) < 420).sort((a, b) => hyp(P()[a].x - p.x, P()[a].y - p.y) - hyp(P()[b].x - p.x, P()[b].y - p.y))[0]; const pay = { ...g }; if (t !== undefined && send(p.o, g.o >= g.c ? 'oil' : 'chips', i, P()[t].x, P()[t].y, { g: pay, to: t })) { } else { W.R[p.o].o += g.o; W.R[p.o].c += g.c; } p.cg = { o: 0, c: 0 }; }
+  function metalFreight(s) {
+    const sites = P().map((p,i) => ({p,i})).filter(({p}) => p.o === s);
+    for (const {p,i} of sites) {
+      if (p.metal < 12 || !p.b.some(b => b.k === 'steel' && W.live(b))) continue;
+      const to = sites.filter(q => q.i !== i && q.p.metal < 36 && q.p.b.some(b => ['airworks','armorworks','missileworks'].includes(b.k) && W.live(b)) &&
+        !W.cars.some(c => !c.gone && c.k === 'metal' && c.to === q.i))
+        .sort((a,b) => near2(p,a.p) - near2(p,b.p))[0];
+      if (to && send(s,'metal',i,to.p.x,to.p.y,{from:i,to:to.i,amount:12})) p.metal -= 12;
+    }
+  }
   function wreck(c, by, how) { c.gone = 1; W.on('wreck', { c, by, how }); }
   function drive(c, dt) {
     let go = 44 * dt; while (go > 0 && c.path.length) { const [x, y] = c.path[0], d = hyp(x - c.x, y - c.y); if (d > .01) c.h = Math.atan2(y - c.y, x - c.x); if (d <= go) { c.x = x; c.y = y; go -= d; c.path.shift(); } else { c.x += (x - c.x) / d * go; c.y += (y - c.y) / d * go; go = 0; } } if (c.path.length) return;
-    c.gone = 1; if (c.k === 'plane') { if (P().some(p => p.o === c.s && p.b.includes(c.b))) { land(c.b, c.u, 1); W.on('based', { s: c.s, id: c.u }); } else W.base(c.s, c.u, 1, c.x, c.y); } else if (P()[c.to].o === c.s) { W.R[c.s].o += c.g.o; W.R[c.s].c += c.g.c; } else W.on('wreck', { c, by: P()[c.to].o, how: 'lost' });
+    c.gone = 1; if (c.k === 'metal') {
+      if (P()[c.to].o === c.s) P()[c.to].metal += c.amount;
+      else W.on('wreck',{c,by:P()[c.to].o,how:'lost'});
+    } else if (c.k === 'plane') { if (P().some(p => p.o === c.s && p.b.includes(c.b))) { land(c.b, c.u, 1); W.on('based', { s: c.s, id: c.u }); } else W.base(c.s, c.u, 1, c.x, c.y); } else if (P()[c.to].o === c.s) { W.R[c.s].o += c.g.o; W.R[c.s].c += c.g.c; } else W.on('wreck', { c, by: P()[c.to].o, how: 'lost' });
   }
   /* FPV teams hunt trucks first, then the nearest army. Nets over a province stop most of them */
   function hunt(a) {
@@ -90,8 +104,11 @@
   /* enemy armies show up when something of ours is close, or a satellite passes */
   function look() {
     const me = W.me, scouts = W.armies.filter(a => a.side === me);
-    const detected = a => scouts.some(b => (b.scout || foe(a.side, me)) && near2(a, b) < 120) ||
-      W.air.some(f => f.s === me && near2(a, f) < 140) || W.eye(me, a.x, a.y);
+    const detected = a => {
+      if (a.units && UNIT[a.units[0][0]].naval === 'sub') return scouts.some(b => UNIT[b.units[0][0]].naval === 'surface' && near2(a,b)<68);
+      return scouts.some(b => (b.scout || foe(a.side || a.s,me)) && near2(a,b) < (naval(b) ? 160 : 120)) ||
+        W.air.some(f => f.s === me && f.up > 0 && near2(a,f) < (f.u.radar ? 380 : 140)) || W.eye(me,a.x,a.y);
+    };
     for (const a of W.armies) if (a.side !== me && (a.fight?.side.includes(me) || detected(a))) a.seen = W.t;
     for (const c of W.cars) c.vis = c.s === me || detected(c);
   }
@@ -99,7 +116,7 @@
 
   /* ---------- computer air staff. Cargo planes work alone for everybody */
   function cargo(s) {
-    const F = W.fields(s).filter(f => Object.keys(f.b.w).some(id => UNIT[id].c === 'car')); if (!F.length) return; const one = f => [[Object.keys(f.b.w).find(id => UNIT[id].c === 'car'), 1]];
+    const F = W.fields(s).filter(f => Object.keys(f.b.w).some(id => UNIT[id].c === 'car' && !UNIT[id].radar)); if (!F.length) return; const one = f => [[Object.keys(f.b.w).find(id => UNIT[id].c === 'car' && !UNIT[id].radar), 1]];
     for (const a of W.armies) if (a.side === s && a.dry > 2 && !W.air.some(f => f.k === 'drop' && f.T.a === a)) { const f = closest(F, a.x, a.y); if (f && W.sortie(s, f, one(f), 'drop', { a })) return; }
     const E = W.armies.filter(a => foe(a.side, s)), T = W.fields(s).filter(f => !(f.b.sup > 8) && !W.air.some(g => g.T.b2 === f.b)).map(f => [Math.min(...E.map(e => hyp(e.x - f.x, e.y - f.y)), 9e9), f]).sort((a, b) => a[0] - b[0])[0]; if (!T) return; const f = F.find(f => f.b !== T[1].b && hyp(f.x - T[1].x, f.y - T[1].y) > 60); if (f) W.sortie(s, f, one(f), 'haul', { b2: T[1].b, x: T[1].x, y: T[1].y });
   }
@@ -120,7 +137,11 @@
   let slow = 0, mid = 0, cg = 3; W.sky2 = dt => {
     for (const f of W.air) fly(f, dt); W.air = W.air.filter(f => !f.gone); for (const c of W.cars) drive(c, dt); for (const c of W.cars) if (!c.gone && W.armies.some(a => foe(a.side, c.s) && near2(a, c) < 24)) wreck(c, W.armies.find(a => foe(a.side, c.s) && near2(a, c) < 24).side, 'army'); W.cars = W.cars.filter(c => !c.gone); missiles(dt); drones(dt);
     P().forEach((p, i) => { if (!BLOC[p.o]) return; goods(p, i, dt); if (p.nt > 0 && p.nt < 1) p.nt = Math.min(1, p.nt + dt / 8); for (const b of p.b) if (b.k === 'air') { tidy(b); if (b.sup > 0) b.sup = Math.max(0, b.sup - dt); if (!W.live(b)) continue; for (let k = b.r.length; k--;) { const r = b.r[k]; r.t -= dt * (b.sup > 0 ? 2 : 1); if (r.t <= 0) { b.r.splice(k, 1); land(b, r.id, r.n); } } } });
-    if ((mid -= dt) <= 0) { mid = .3; scan(); defend(); for (const a of W.armies) hunt(a); } if ((slow -= dt) <= 0) { slow = .8; look(); scramble(); for (const s of ALL) W.R[s].sats = W.R[s].sats.filter(q => W.satLeft(q) > 0); } if ((cg -= dt) <= 0) { cg = 5; for (const s of ALL) if (BLOC[s] && foes(s).length) cargo(s); }
+    for (const a of W.armies) if (naval(a) && !(a.interdict > W.t)) {
+      const ship = W.cars.find(c => !c.gone && foe(a.side,c.s) && W.zone(c.x,c.y) < 0 && near2(a,c)<35);
+      if (ship) { wreck(ship,a.side,'naval'); a.interdict = W.t + 20; }
+    }
+    if ((mid -= dt) <= 0) { mid = .3; scan(); defend(); for (const a of W.armies) hunt(a); } if ((slow -= dt) <= 0) { slow = .8; look(); scramble(); for (const s of ALL) W.R[s].sats = W.R[s].sats.filter(q => W.satLeft(q) > 0); } if ((cg -= dt) <= 0) { cg = 5; for (const s of ALL) if (BLOC[s]) { metalFreight(s); if (foes(s).length) cargo(s); } }
   };
   /* Equal opening garrisons, no installations or stockpiles */
   W.deploy = () => {
@@ -133,6 +154,9 @@
         if (W.Z[W.zone(u, v)]?.o === s) { x = u; y = v; break outer; }
       }
       W.spawn(p.n + ' Guard', s, x, y, [[rifle(s), 4]]);
+      const district = W.P.find(q=>q.h===s && q.t==='province') || p;
+      const reserve = W.spawn(p.n + ' Reserve',s,district.x,district.y,[[rifle(s),2]]);
+      reserve.apart = true;
     }
   };
 })();

@@ -1,6 +1,9 @@
 /* Economy data. Power is a balance (made against used, in GW); money, oil and chips are stocks. All numbers are game values.
    make/use are per day; power and draw are GW. */
 const BUILD = {
+  dockyard: { name:'Naval yard', what:'Coastal production site for surface ships and submarines.', cost:{m:150,c:5}, secs:20, draw:2 },
+  steel: { name: 'Metal works', what: 'Produces metal. Trucks deliver it to factories in other provinces.', cost: { m: 90 }, secs: 16, draw: 1 },
+  farm: { name: 'Farm', what: 'Produces 18 food per day to supply your troops.', cost: { m: 65 }, secs: 12, food: 18 },
   armorworks: { name: 'Tank plant', what: 'Build tanks, artillery and air defence.', cost: { m: 115, c: 4 }, secs: 15, draw: 2 },
   airworks: { name: 'Aircraft factory', what: 'Build aircraft and drones. Planes also need an airport.', cost: { m: 140, c: 8 }, secs: 18, draw: 2 },
   missileworks: { name: 'Missile factory', what: 'Produce missiles and one-way drones.', cost: { m: 125, c: 6 }, secs: 16, draw: 2 },

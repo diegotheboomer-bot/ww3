@@ -109,3 +109,35 @@
 #hero:not([data-pane=plan]) #plan{opacity:0}
 #spin{filter:drop-shadow(0 10px 6px #0007) contrast(1.09)}
 #panes button{min-height:44px;font-size:14px;padding:4px}
+
+#dock button{min-width:76px;min-height:64px;font-size:15px}
+#dock{width:94px}
+#airfields{position:fixed;inset:0;pointer-events:none;z-index:3}
+#airfields button{pointer-events:auto;position:absolute;top:0;left:0;display:flex;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:4px 8px;background:#102d40;color:#effbff;border:1px solid #87d3f0;border-radius:10px}
+#airfields button[hidden]{display:none}
+#airfields .nt{width:25px;height:25px}
+#sheet[data-mode=place],#sheet[data-mode=army],#sheet[data-mode=air]{top:auto;bottom:18px;left:50%;right:auto;translate:-50% 0;width:min(1040px,calc(100vw - 230px));max-height:49dvh;height:auto;border-radius:18px;background:#0a1a26f5;transform:none}
+#sheet[data-mode=army]{padding:16px 21px}
+#sheet[data-mode=army] .unitHead b{font-size:20px}
+.orders button{min-height:50px}
+#sheet[data-mode=place] .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+#sheet .c i{height:74px}
+#menu.testMode::before{content:'Test mode · Instant research and building';position:absolute;top:14px;left:50%;translate:-50% 0;z-index:5;white-space:nowrap;background:#143244;color:#abefff;padding:6px 12px;border-radius:8px;font-size:14px;pointer-events:none}
+@media(max-width:860px){
+  #dock{width:auto}
+  #dock button{flex:1;min-width:0;min-height:52px}
+  #sheet[data-mode=place],#sheet[data-mode=army],#sheet[data-mode=air]{width:calc(100vw - 20px);bottom:84px;max-height:57dvh}
+}
+#countryMap{width:100%;aspect-ratio:5000 / 1587;background:#10232add url(base.jpg) center/100% 100% no-repeat;border-radius:12px;min-height:110px}
+#countryMap path{fill:var(--country);fill-opacity:.48;stroke:#e5f6ff;stroke-width:3;cursor:pointer}
+#countryMap path:hover{fill-opacity:.95}
+#countryMap circle{fill:#fff;stroke:#51d7ff;stroke-width:12;pointer-events:none}
+.countrySearch{display:flex;align-items:center;gap:12px;margin:9px 0}
+.countrySearch select{height:44px;background:#1f3547;color:#fff;border:1px solid #6b8da6;border-radius:8px;flex:1}
+.classGuide{padding:9px 0}
+.classGuide summary{cursor:pointer}
+.classGuide section{display:flex;gap:10px;padding-block:6px;border-bottom:1px solid #ffffff20}
+#sheet.full[data-mode=place]{top:var(--top);max-height:none}
+#countryMap{display:block;flex:none;height:auto;min-height:0;background-size:contain}
+#countryMap path{stroke-width:1.5;stroke-opacity:.55}
+#countryMap[data-selected] path.selected{fill:#fff;fill-opacity:.88}

@@ -199,4 +199,13 @@ const RADIUS_KM = {
   j16: 1500, j20: 1800, j10c: 900, j35: 1100, jh7: 1500, h6k: 3500, wl2: 750, gj11: 1200, y20: 2200
 };
 const reachKm = u => RADIUS_KM[u.id] ?? 1000;
+// Fictional campaign variants. All performance figures are game values.
+const SPECIAL = {
+  eyes: { ...UNIT.c130, id:'eyes', art:'c130', name:'Sentinel radar aircraft', role:'Wide-area reconnaissance', arm:'Radar and communications', radar:true, tech:2 },
+  destroyer: { ...UNIT.t90s, id:'destroyer', art:'destroyer', name:'Meridian-class destroyer', role:'Surface escort and submarine detection', arm:'Game naval weapons', naval:'surface', tech:1 },
+  submarine: { ...UNIT.t90s, id:'submarine', art:'submarine', name:'Sounder-class submarine', role:'Covert reconnaissance and convoy interdiction', arm:'Game torpedoes', naval:'sub', tech:2 }
+};
+Object.assign(UNIT,SPECIAL);
+RADIUS_KM.eyes = 2500;
+const naval = a => !!UNIT[a.units?.[0]?.[0]]?.naval;
 const FPV = new Set(['ussof', 'eusof', 'rusof', 'cnsof', 'mxsof']), HUNT = new Set(['switch', 'hx2', 'lancet']);

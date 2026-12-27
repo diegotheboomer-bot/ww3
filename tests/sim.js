@@ -9,6 +9,30 @@ function check() {
   W.P.forEach(p => p.b.forEach(b => { if (b.k === 'air') bad(W.held(b) > W.ROOM + 4 || Object.values(b.w).some(n => !(n > 0)), 'bad airport in ' + p.n); }));
 }
 function load() { const D = JSON.parse(txt); W.w = D.w; W.h = D.h; W.load(D); }
+// A remote factory cannot use stock that is still in transit.
+load();
+W.me = 'U';
+const capital = W.at('Washington'), district = W.at('Washington District');
+const building = k => ({ k, made: 1, hp: 70, n: 0 });
+W.P[capital].b.push(building('steel'));
+W.P[capital].metal = 24;
+W.P[district].b.push(building('armorworks'));
+W.R.U.done.add('m1a1');
+bad(W.buy('U',district,'m1a1'), 'spent metal from another province');
+for (let i=0;i<800;i++) W.tick(.05);
+bad(W.P[district].metal < 6 || !W.buy('U',district,'m1a1'), 'metal was not delivered by convoy');
+
+const coast = W.P.findIndex((p,i)=>p.o==='U' && W.port(i));
+const port = W.port(coast);
+bad(!port || W.route(...port,W.P[capital].x,W.P[capital].y,true), 'naval route crossed land');
+W.instant = true;
+W.P[coast].b.push(building('dockyard'));
+bad(!W.research('destroyer','U') || !W.buy('U',coast,'destroyer'), 'shipyard could not queue a researched hull');
+for(let i=0;i<120;i++) W.tick(.05);
+bad(!W.armies.some(a=>a.units[0][0]==='destroyer' && W.zone(a.x,a.y)<0),'ship did not launch at sea');
+W.instant = false;
+W.reset();
+console.log('Metal delivery, factory gates and coastal ship production passed.');
 for (let r = 0; r < wars; r++) {
   if (r) W.reset(); load(); W.deploy();
   if (!r) {
@@ -16,9 +40,9 @@ for (let r = 0; r < wars; r++) {
     for (const s of GAME.ALL) {
       W.me = s; W.lookNow();
       const a = W.armies.filter(a => a.side === s);
-      bad(a.length !== 1 || W.size(a[0]) !== 4 || a[0].units[0][0] !== GAME.rifle(s), 'unequal start ' + s);
+      bad(a.length !== 2 || a.reduce((n,q)=>n+W.size(q),0)!==6 || a[0].units[0][0] !== GAME.rifle(s), 'unequal start ' + s);
       bad(W.P[W.at(GAME.CAPITAL[s])].o !== s || W.Z[W.zone(a[0].x,a[0].y)]?.o !== s, 'foreign spawn ' + s);
-      bad(W.armies.filter(W.vis).length !== 1 || GAME.ALL.some(o => GAME.foe(o,s)), 'opening intelligence or war ' + s);
+      bad(W.armies.filter(W.vis).length !== 2 || GAME.ALL.some(o => GAME.foe(o,s)), 'opening intelligence or war ' + s);
       bad(W.R[s].done.size !== 1 || Object.keys(W.R[s].stock).length, 'advanced starting equipment');
     }
     const route = W.route(...W.xy(26.5, 40), ...W.xy(43.5, 40));
