@@ -141,3 +141,4 @@
 #countryMap{display:block;flex:none;height:auto;min-height:0;background-size:contain}
 #countryMap path{stroke-width:1.5;stroke-opacity:.55}
 #countryMap[data-selected] path.selected{fill:#fff;fill-opacity:.88}
+#airfields button{width:62px;height:44px;transition:none;animation:none}
