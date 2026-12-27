@@ -24,7 +24,27 @@
   /* ---------- sorties */
   const make = (s, id, n, k, x, y, home, T) => ({ id: nid++, s, u: UNIT[id], n, k, x, y, x0: x, y0: y, home, T, st: k === 'ferry' ? 'back' : 'go', t: 0, up: 0, h: Math.atan2(T.y - y, T.x - x), gun: 1 + rnd() });
   W.inRange = (f, id, x, y) => W.km(f.x, f.y, x, y) <= reachKm(UNIT[id]);
-  const aimOf = T => T.convoy || (T.a ? T.a : T.b ? (([x, y]) => ({ x, y }))(W.bpos(T.p, Math.max(0, P()[T.p].b.indexOf(T.b)))) : T);
+  const aimOf = T => {
+    if (T.convoy) return T.convoy;
+    if (T.a) return T.a;
+    if (T.p !== undefined) {
+      const [x,y] = W.spot(T);
+      return {x,y};
+    }
+    return T;
+  };
+  W.reroute = (side, flight, job, target) => {
+    if (!W.air.includes(flight) || flight.s !== side || flight.gone || flight.n < 1 || flight.k === 'ferry') return false;
+    if (job === 'return') { flight.st = 'back'; return true; }
+    if ((flight.age || 0) >= 300) return false;
+    if (job === 'cap' && !(flight.u.c === 'ftr' || flight.u.radar)) return false;
+    if (job === 'strike' && (!['ftr','bmb','drn'].includes(flight.u.c) || !foe(target.a?.side || target.convoy?.s || P()[target.p]?.o,side))) return false;
+    if (job !== 'cap' && job !== 'strike') return false;
+    const {x,y} = aimOf(target);
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !W.inRange({x:flight.x0,y:flight.y0},flight.u.id,x,y)) return false;
+    Object.assign(flight,{T:{...target,x,y}, k:job, st:'go', t:0, down:1, foe:null});
+    return true;
+  };
   /* T: an army {a}, a building {p, b}, an airport {f} or a spot {x, y}. One group per aircraft type */
   W.sortie = (s, f, mix, k, T) => { const q = aimOf(T); if (!W.live(f.b) || !P().some(p=>p.o===s && p.b.includes(f.b))) return 0; let N = 0; for (const [id, want] of mix) { const n = Math.min(want, f.b.w[id] || 0, Math.floor(W.R[s].o)); if (n < 1 || !W.inRange(f, id, q.x, q.y)) continue; if (!(f.b.w[id] -= n)) delete f.b.w[id]; W.R[s].o -= n; const g = make(s, id, n, k, f.x, f.y, f.b, { ...T, x: q.x, y: q.y }); g.up = -N * .35; W.air.push(g); N += n; } if (N) W.on('takeoff', { s, k, n: N, f, T }); return N; };
   /* the airport that can help most at a spot: its ready strike aircraft */
@@ -32,23 +52,29 @@
   function hitGround(f) {
     const d = bomb(f.u) * f.n * (W.eye(f.s, f.x, f.y) ? 1.2 : 1); let T = f.T, lost = 0, broke = false; if (T.a && T.a.dead) T = { a: W.armies.find(a => foe(a.side, f.s) && near2(a, f) < 70) };
     if (T.convoy) { if (!T.convoy.gone && foe(T.convoy.s,f.s)) wreck(T.convoy,f.s,'air'); return; }
-    if (T.b) { const p = P()[T.p], i = p.b.indexOf(T.b); if (i >= 0 && foe(p.o, f.s)) { T.b.hp -= d * .75; W.scorch(T.b, p.o, d); if (T.b.hp <= 0) { p.b.splice(i, 1); if (T.b.k === 'air') W.evac(T.b, p.o); broke = true; } W.on('impact', { m: {}, dead: false, x: f.T.x, y: f.T.y, r: 30 }); } }
+    if (!T.a && T.p !== undefined) {
+      const result = W.damageProvince(T.p,f.s,d * .75,T.b);
+      broke = result.broke;
+      W.on('impact', {m:{},dead:false,x:f.T.x,y:f.T.y,r:d});
+      W.on('bombed',{s:f.s,f,T,lost,broke,...result});
+      return;
+    }
     else if (T.a) { const w = T.a.fight, a = T.a; lost = W.strikeArmy(a, d); W.on('impact', { m: {}, dead: false, x: a.x, y: a.y, r: 26 }); if (w) { const i = w.list[0].includes(a) ? 0 : 1; W.on('call', { f: w, k: 'jets', i, n: lost }); } }
-    if (T.a || T.b) W.on('bombed', { s: f.s, f, T, lost, broke });
+    if (T.a) W.on('bombed', { s: f.s, f, T, lost, broke });
   }
   const steer = (f, x, y, dt, v) => { const w = Math.atan2(y - f.y, x - f.x), d = Math.atan2(Math.sin(w - f.h), Math.cos(w - f.h)), r = 2.4 * dt * (hyp(x - f.x, y - f.y) < 60 ? 1.7 : 1); f.bank = Math.max(-1, Math.min(1, d * 2)); f.h += Math.max(-r, Math.min(r, d)); f.x += Math.cos(f.h) * v * dt; f.y += Math.sin(f.h) * v * dt; };
   function fly(f, dt) {
-    if (f.gone) return; f.up += dt; if (f.up < 0) return; f.t += dt; const v = fast(f.u) / W.kmPerUnit(f.y) * Math.min(1, .25 + f.up * .5), T = f.T; if (T.convoy && !T.convoy.gone) { T.x = T.convoy.x; T.y = T.convoy.y; } if (T.a && !T.a.dead) { T.x = T.a.x; T.y = T.a.y; }
-    if (f.st === 'go' && (f.t > 300 || ((T.a || T.convoy) && !W.inRange({ x: f.x0, y: f.y0 }, f.u.id, T.x, T.y)))) f.st = 'back';
+    if (f.gone) return; f.up += dt; if (f.up < 0) return; f.t += dt; f.age = (f.age || 0) + dt; const v = fast(f.u) / W.kmPerUnit(f.y) * Math.min(1, .25 + f.up * .5), T = f.T; if (T.convoy && !T.convoy.gone) { T.x = T.convoy.x; T.y = T.convoy.y; } if (T.a && !T.a.dead) { T.x = T.a.x; T.y = T.a.y; }
+    if (f.st === 'go' && (f.age > 300 || ((T.a || T.convoy) && !W.inRange({ x: f.x0, y: f.y0 }, f.u.id, T.x, T.y)))) f.st = 'back';
     if (f.st === 'go') { steer(f, T.x, T.y, dt, v); if (hyp(T.x - f.x, T.y - f.y) < (f.k === 'cap' ? 20 : 5)) { if (f.k === 'strike') { hitGround(f); f.st = 'back'; } else if (f.k === 'drop') { if (!T.a.dead) { T.a.fed = 30; T.a.dry = 0; W.on('fed', { s: f.s, a: T.a }); } f.st = 'back'; } else if (f.k === 'haul') { if (P().some(p => p.o === f.s && p.b.includes(T.b2))) { T.b2.sup = 60; W.on('supplied', { s: f.s, b: T.b2 }); } f.st = 'back'; } else { f.st = 'on'; f.t = 0; } } return; }
-    if (f.st === 'on') { const e = f.foe; if (e && e.n > 0 && hyp(e.x - T.x, e.y - T.y) < 210) steer(f, e.x, e.y, dt, v); else { const a = Math.atan2(f.y - T.y, f.x - T.x) + .7; steer(f, T.x + Math.cos(a) * 58, T.y + Math.sin(a) * 58, dt, v * .75); } if (f.t > (f.u.radar ? 110 : 40)) f.st = 'back'; return; }
+    if (f.st === 'on') { const e = f.foe; if (e && e.n > 0 && hyp(e.x - T.x, e.y - T.y) < 210) steer(f, e.x, e.y, dt, v); else { const a = Math.atan2(f.y - T.y, f.x - T.x) + .7; steer(f, T.x + Math.cos(a) * 58, T.y + Math.sin(a) * 58, dt, v * .75); } if (f.age >= 300 || f.t > (f.u.radar ? 110 : 40)) f.st = 'back'; return; }
     /* home, or the nearest airport still ours */
     let own = P().some(p => p.o === f.s && p.b.includes(f.home)); if (!own) { const q = closest(W.fields(f.s, 1).filter(q => held(q.b) < ROOM), f.x, f.y); if (!q) { f.gone = 1; W.R[f.s].loss += f.n; return W.on('grounded', { s: f.s, n: f.n }); } f.home = q.b; }
     const [x, y] = place(f.home), d = hyp(x - f.x, y - f.y); f.down = d < 60 ? d / 60 : 1; steer(f, x, y, dt, v * (d < 60 ? .45 + .55 * d / 60 : 1)); if (d < 5) { f.gone = 1; land(f.home, f.u.id, f.n, f.k === 'ferry' ? 4 : 22 / (kind(f.s).air || 1)); }
   }
 
   /* ---------- radar: who sees what. A hacked country sees half as far; stealth aircraft are found late */
-  let eyes = []; function scan() { eyes = []; const dim = s => (W.R[s].fx.radar > 0 ? .5 : 1) * (kind(s).eye || 1); P().forEach((p, i) => { if (BLOC[p.o]) p.b.forEach((b, j) => { const r = { radar: 270, air: 130, shield: 125 }[b.k]; if (r && W.live(b)) { const [x, y] = W.bpos(i, j); eyes.push({ s: p.o, x, y, r: r * dim(p.o), k: b.k }); } }); }); for (const a of W.armies) if (a.units.some(u => UNIT[u[0]].c === 'aa')) eyes.push({ s: a.side, x: a.x, y: a.y, r: 110 * dim(a.side), k: 'aa' }); for (const f of W.air) if (f.up > 0 && (f.u.c === 'ftr' || f.u.radar)) eyes.push({ s: f.s, x: f.x, y: f.y, r: (f.u.radar ? 380 : 120) * dim(f.s), k: f.u.radar ? 'aew' : 'ftr' }); W.eyes = eyes; for (const f of W.air) f.vis = pal(f.s, W.me) || !!BLOC[W.me] && W.spotted(f.x, f.y, W.me, STEALTH.has(f.u.id) ? .5 : 1); }
+  let eyes = []; function scan() { eyes = []; const dim = s => (W.R[s].fx.radar > 0 ? .5 : 1) * (kind(s).eye || 1); P().forEach((p, i) => { if (BLOC[p.o]) p.b.forEach((b, j) => { const r = { radar: 270, air: 130, shield: 125 }[b.k]; if (r && W.live(b)) { const [x, y] = W.bpos(i, j); eyes.push({ s: p.o, x, y, r: r * dim(p.o), k: b.k }); } }); }); for (const a of W.armies) if (a.units.some(u => UNIT[u[0]].c === 'aa')) eyes.push({ s: a.side, x: a.x, y: a.y, r: 110 * dim(a.side), k: 'aa' }); for (const f of W.air) if (f.up > 0 && (f.u.c === 'ftr' || f.u.radar)) eyes.push({ s: f.s, x: f.x, y: f.y, r: (f.u.radar ? 380 : 120) * dim(f.s), k: f.u.radar ? 'aew' : 'ftr', flight:f }); W.eyes = eyes; for (const f of W.air) f.vis = pal(f.s, W.me) || !!BLOC[W.me] && W.spotted(f.x, f.y, W.me, STEALTH.has(f.u.id) ? .5 : 1); }
   W.spotted = (x, y, s, hide = 1) => eyes.some(e => pal(e.s, s) && hyp(e.x - x, e.y - y) < e.r * hide);
   W.watched = (x, y, s) => eyes.some(e => e.k === 'radar' && pal(e.s, s) && hyp(e.x - x, e.y - y) < e.r); const hide = f => STEALTH.has(f.u.id) ? .5 : 1;
   const shoot = (s, x, y, f, odds, kind_) => { W.sams.push({ s, x, y, f, t: 0, d: Math.max(.5, Math.min(1.3, hyp(f.x - x, f.y - y) / 130)), hit: rnd() < odds * (STEALTH.has(f.u.id) ? .6 : 1), k: kind_ }); };
@@ -68,7 +94,8 @@
   /* ---------- roads: new aircraft go to an airport by truck, oil and chips to the next city */
   const roads = new Map(); const road = (x0, y0, x1, y1) => { const k = [x0, y0, x1, y1].map(Math.round).join(); if (!roads.has(k)) { if (roads.size > 400) roads.clear(); roads.set(k, W.route(x0, y0, x1, y1)); } return roads.get(k); };
   function send(s, k, i, x1, y1, more) { const p = P()[i], r = road(p.x, p.y, x1, y1); if (!r) return false; W.cars.push({ id: nid++, s, k, x: p.x, y: p.y, path: r.slice(1).map(q => [...q]), h: 0, ...more }); return true; }
-  W.haul = (i, id) => { const p = P()[i], f = closest(W.fields(p.o, 1).filter(f => held(f.b) < ROOM), p.x, p.y); if (!f || !send(p.o, 'plane', i, f.x, f.y, { u: id, b: f.b })) { W.base(p.o, id, 1, p.x, p.y) && W.pay(p.o, W.cost(UNIT[id], p.o), -1); return; } W.on('hauled', { s: p.o, id, from: i, to: f.p }); };
+  W.localAirfield = (i, room = false) => P()[i]?.b.find(b => b.k === 'air' && W.live(b) && (!room || held(b) < ROOM));
+  W.parkNew = (b, id) => land(b,id,1);
   function goods(p, i, dt) { if (!BLOC[p.o] || (p.ct -= dt) > 0) return; p.ct = 16 + rnd() * 5; const g = p.cg; if (g.o + g.c < 1) return; const t = P().map((q, j) => j).filter(j => j !== i && P()[j].o === p.o && P()[j].t === 'city' && hyp(P()[j].x - p.x, P()[j].y - p.y) < 420).sort((a, b) => hyp(P()[a].x - p.x, P()[a].y - p.y) - hyp(P()[b].x - p.x, P()[b].y - p.y))[0]; const pay = { ...g }; if (t !== undefined && send(p.o, g.o >= g.c ? 'oil' : 'chips', i, P()[t].x, P()[t].y, { g: pay, to: t })) { } else { W.R[p.o].o += g.o; W.R[p.o].c += g.c; } p.cg = { o: 0, c: 0 }; }
   function metalFreight(s) {
     const sites = P().map((p,i) => ({p,i})).filter(({p}) => p.o === s);

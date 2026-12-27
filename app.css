@@ -142,3 +142,15 @@
 #countryMap path{stroke-width:1.5;stroke-opacity:.55}
 #countryMap[data-selected] path.selected{fill:#fff;fill-opacity:.88}
 #airfields button{width:62px;height:44px;transition:none;animation:none}
+#flights{position:fixed;inset:0;pointer-events:none;z-index:4}
+#flights .flight-badge{position:absolute;top:0;left:0;width:58px;height:44px;padding:4px;gap:4px;background:#102d40f2;border:1px solid #82c8e3;border-radius:9px;pointer-events:auto;transition:none;animation:none}
+#flights .nt{width:26px;height:26px}
+#flights .picked{outline:2px solid #91e8ff}
+#sheet[data-mode=flight]{top:auto;bottom:18px;left:50%;right:auto;translate:-50% 0;width:min(620px,calc(100vw - 230px));max-height:40dvh;background:#0a1a26f5}
+#infoCount{position:absolute;top:5px;right:5px;background:#a43639;color:white;border-radius:12px;padding:4px;font-size:12px;min-width:20px}
+.infoList article{border-inline-start:3px solid #6c8c9c;background:#ffffff0b;border-radius:6px;padding:10px 12px;margin-bottom:8px}
+.infoList article.alert{border-color:#ff8b79}.infoList article.complete{border-color:#78d5a5}
+.infoList time{color:#abc6d4;font-size:13px}.infoList p{margin:4px 0 0}
+.buildGroup+ .buildGroup{margin-top:20px}
+.army.far .n{background:#102838;color:#fff;border-color:#acdbea;font-variant-numeric:tabular-nums}
+@media(max-width:860px){#sheet[data-mode=flight]{width:calc(100vw - 20px);bottom:84px}}

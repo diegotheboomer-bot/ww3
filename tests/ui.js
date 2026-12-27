@@ -86,6 +86,10 @@ const TESTS = {
       for(let j=0;j<90;j++)w.tick(.05);
       return w.fields('U')[0].b.w.f22 === 1 && !w.armies.some(a=>a.units.some(u=>u[0]==='f22'));
     }), 'test mode builds researched F-22 only at level three and parks it at the airport');
+    ok(await p.evaluate(()=>!__g.W.cars.some(c=>c.k==='plane')),'finished aircraft do not create an aircraft convoy');
+    await p.click('[data-go=info]');
+    ok(await p.getByText('F-22A Raptor finished in Washington.',{exact:true}).isVisible(),'Info records completed aircraft');
+    await p.click('#sheet [data-close]');
     await p.evaluate(()=>__g.look('Washington',2.1)); await p.click('#airfields button:visible');
     ok(await p.getByText('F-22A Raptor',{exact:true}).isVisible(),'airport badge opens aircraft orders');
     await p.shot('airport');
@@ -104,7 +108,20 @@ const TESTS = {
     await p.evaluate(() => { const W = __g.W, f = W.fields('U').find(f => W.P[f.p].n === 'Seoul'); document.querySelector(`[data-af="${f.p},${W.P[f.p].b.indexOf(f.b)}"]`).click(); }); await p.waitForTimeout(1300);
     const t = await p.evaluate(() => { const g = __g, W = g.W, F = W.fields('U').find(f => W.P[f.p].n === 'Seoul'); let best = null, d = 1e9; g.P.forEach((q, i) => { if (q.o === 'C') q.b.forEach((_, j) => { const [x, y] = W.bpos(i, j), e = Math.hypot(x - F.x, y - F.y); if (e < d && W.inRange(F, 'f35', x, y)) { d = e; best = [i, j]; } }); }); if (!best) return null; g.look(g.P[best[0]].n, 1.3); const [x, y] = W.bpos(...best); return [g.sx(x), g.sy(y)]; });
     ok(t, 'an enemy building is in range'); if (t) { await p.waitForTimeout(250); await p.mouse.click(...t); await p.waitForTimeout(600); ok(await p.evaluate(() => __g.W.air.some(f => f.s === 'U' && f.k === 'strike')),  'tapping it sends a strike'); await run(p,2); await p.shot('strike'); }
-    for (const m of ['cap', 'supply', 'move']) await p.click(`[data-am=${m}]`); await p.click('#sheet [data-close]'); const city = await p.evaluate(() => { __g.look('Seoul',1.85); const q=__g.P[__g.W.at('Seoul')]; return [__g.sx(q.x),__g.sy(q.y)]; }); await p.waitForTimeout(300); await p.mouse.click(...city); await p.click('#sheet [data-buy=f22]'); await p.click('[data-tab=plants]'); await p.waitForTimeout(400); await p.click('[data-net]'); ok(await p.evaluate("__g.P.some(p => p.o === 'U' && p.nt > 0)"), 'nets can be bought'); await p.shot('plants');
+    await p.locator('#flights button').first().click();
+    await p.click('[data-flight-order=strike]');
+    const province = await p.evaluate(() => {
+      const g = __g, w = g.W, i = w.at('Qingdao');
+      const q = w.P[i];
+      g.look(q.n,1.3);
+      return [g.sx(q.x),g.sy(q.y),i,q.b[0].hp];
+    });
+    await p.waitForTimeout(150);
+    await p.mouse.click(province[0],province[1]);
+    ok(await p.evaluate(i => __g.W.air.some(f=>f.s==='U' && f.T.p===i && !f.T.b),province[2]), 'clicking a flying group reroutes it to the province centre');
+    await run(p,35);
+    ok(await p.evaluate(([,,i,hp])=>!__g.W.P[i].b.length || __g.W.P[i].b[0].hp<hp,province), 'province strike damages buildings without a troop target');
+    await p.click('#sheet [data-close]'); const city = await p.evaluate(() => { __g.look('Seoul',1.85); const q=__g.P[__g.W.at('Seoul')]; return [__g.sx(q.x),__g.sy(q.y)]; }); await p.waitForTimeout(300); await p.mouse.click(...city); await p.click('#sheet [data-buy=f22]'); await p.click('[data-tab=plants]'); await p.waitForTimeout(400); await p.click('[data-net]'); ok(await p.evaluate("__g.P.some(p => p.o === 'U' && p.nt > 0)"), 'nets can be bought'); await p.shot('plants');
   }
 };
 (async () => {

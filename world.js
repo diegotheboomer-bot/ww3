@@ -160,7 +160,7 @@ const World = (() => {
   };
   W.build = (s, p, k) => { const B = BUILD[k]; if (P[p].o !== s || k === 'dockyard' && !W.port(p) || P[p].b.length >= W.slots(p) || !W.can(s, B.cost)) return false; pay(s, B.cost); P[p].b.push({ k, hp: B.hp, made: W.buildSeconds(k,s) ? 0 : 1, n: 0, ...(k === 'air' ? { w: {}, r: [] } : {}) }); return true; };
   W.scrap = (s, p, j) => { if (P[p].o !== s) return; const b = P[p].b[j]; pay(s, BUILD[b.k].cost, b.made < 1 ? -1 : -.4); P[p].b.splice(j, 1); if (b.k === 'air') W.evac(b, s); };
-  W.buy = (s, p, id) => { const u = UNIT[id], c = cost1(u, s); if (P[p].o !== s || winged(u) && !W.fields(s).length || !W.lines(p, u) || (!(W.instant && s === W.me) && (P[p].metal || 0) < W.metalCost(u)) || P[p].q.length > 24 || !W.can(s, c) || !W.R[s].done.has(id)) return false; pay(s, c); if (!(W.instant && s === W.me)) P[p].metal -= W.metalCost(u); P[p].q.push(id); return true; };
+  W.buy = (s, p, id) => { const u = UNIT[id], c = cost1(u, s); if (P[p].o !== s || winged(u) && !W.localAirfield(p) || !W.lines(p, u) || (!(W.instant && s === W.me) && (P[p].metal || 0) < W.metalCost(u)) || P[p].q.length > 24 || !W.can(s, c) || !W.R[s].done.has(id)) return false; pay(s, c); if (!(W.instant && s === W.me)) P[p].metal -= W.metalCost(u); P[p].q.push(id); return true; };
   W.cancel = (s, p, j) => { const id = P[p].q[j]; if (!id || P[p].o !== s) return; pay(s, cost1(UNIT[id], s), -1); if (!(W.instant && s === W.me)) P[p].metal += W.metalCost(UNIT[id]); P[p].q.splice(j, 1); if (!j) P[p].qt = 0; };
   W.works = s => P.map((p, i) => i).filter(i => P[i].o === s && W.lines(i)); W.fee = (u, s = W.me) => { const t = slot(s, u.id)?.t || 0; return { m: 50 + t * 30, c: 4 + t * 5 }; }; W.canResearch = (id, s = W.me) => { const q = slot(s, id), R = W.R[s]; return (!!q || !!SPECIAL[id]) && !R.done.has(id) && (!q?.prev || R.done.has(q.prev)); };
   W.research = (id, s = W.me) => { const R = W.R[s], c = W.fee(UNIT[id], s); if (R.work || (!(W.instant && s === W.me) && !W.canResearch(id, s)) || (!slot(s,id) && !SPECIAL[id]) || R.done.has(id) || !W.can(s, c)) return false; pay(s, c); if (W.instant && s === W.me) { R.done.add(id); W.on('learn', {s,id}); return true; } R.work = id; R.wt = 0; return true; };
@@ -173,11 +173,12 @@ const World = (() => {
       if (W.live(b) && BUILD[b.k].food) R.food += dt * BUILD[b.k].food / DAY;
       if (b.made < 1) { b.made += dt / Math.max(dt,W.buildSeconds(b.k,p.o)); if (b.made >= 1) { b.made = 1; W.on('built', { p: i, b }); } } else if (b.hp < 70) b.hp = Math.min(70, b.hp + dt * .9); if (W.live(b)) { if (b.k === 'base') b.n = Math.min(4, b.n + dt * .4 * pd); if (b.k === 'shield') b.n = Math.min(6, b.n + dt * .24 * pd); if (BUILD[b.k].make && RICH) for (const k in BUILD[b.k].make) p.cg[k] += BUILD[b.k].make[k] * (RICH[k]?.includes(p.n) ? 2 : 1) * R.e.pw.fab * dt / DAY; } else b.n = 0; }
       if (!p.q.length) return; const L = W.lines(i, UNIT[p.q[0]]); if (!L || W.fights.some(f => f.p === i)) return; const u = UNIT[p.q[0]]; p.qt += (W.instant && p.o === W.me ? 1 : dt * L * pw / (3 * W.secs(u, p.o))); if (p.qt < 1) return;
-      if (winged(u) && !W.fields(p.o).some(f=>W.held(f.b)<W.ROOM)) { p.qt=1; return; }
+      const airfield = winged(u) && W.localAirfield(i, true);
+      if (winged(u) && !airfield) { p.qt=1; return; }
       p.qt = 0; p.q.shift();
       const rank = Math.max(1,...p.b.filter(b => b.k===W.factory(u) && W.live(b)).map(W.level));
       if (rank>1) R.m += Math.floor(cost1(u,p.o).m * .08 * (rank-1));
-      if (winged(u)) W.haul(i, u.id); else if (u.naval) {
+      if (airfield) W.parkNew(airfield, u.id); else if (u.naval) {
         const port = W.port(i);
         if (port) {
           const fleet = W.armies.find(a => a.side === p.o && a.units[0][0] === u.id && !a.fight && !a.path && hyp(a.x-port[0],a.y-port[1])<24);
@@ -230,12 +231,33 @@ const World = (() => {
   };
   const plan1 = { drone: 0, cruise: 1.1, ballistic: 1.8, hypersonic: 2.2 }, order = { drone: 0, cruise: 1, ballistic: 2, hypersonic: 3 };
   W.expect = (T, mix, s, N = 80) => { const [x, y] = W.spot(T), C = W.cover(x, y, s).map(q => ({ u: q.u, n: Math.floor(q.n) })), M = mix.flatMap(([id, n]) => Array(n).fill(UNIT[id].s)).sort((a, b) => order[a.kind] - order[b.kind]); let hit = 0, dmg = 0; for (let k = 0; k < N; k++) { const L = C.map(q => ({ ...q })); for (const m of M) { L.sort((a, b) => stopOdds(b.u, m) - stopOdds(a.u, m)); let t = 0, dead = false; for (const q of L) while (!dead && t < 2 && q.n > 0) { q.n--; t++; dead = rnd() < stopOdds(q.u, m); } if (!dead) { hit++; dmg += STRIKE[m.kind].dmg; } } } return { hit: hit / N, dmg: dmg / N, of: M.length, guard: C.reduce((a, q) => a + q.n, 0) }; };
+  W.damageProvince = (i, side, damage, building = null) => {
+    const p = P[i], result = { damaged: 0, broke: false, off: false };
+    if (!p || !foe(p.o,side)) return result;
+    const sites = building ? p.b.filter(b => b === building) : [...p.b];
+    // An area strike spreads its damage across the province's installations.
+    const share = damage / sites.length;
+    for (const b of sites) {
+      b.hp -= share;
+      result.damaged++;
+      W.scorch(b,p.o,share);
+      if (b.hp <= 0) {
+        if (b.k === 'air') W.evac(b,p.o);
+        p.b.splice(p.b.indexOf(b),1);
+        result.broke = true;
+      } else if (b.hp < 40) result.off = true;
+    }
+    return result;
+  };
   W.strike = (s, T, mix, source = null) => { if (!T || !foe(T.a?.side || P[T.p]?.o,s)) return 0; const [x, y] = W.spot(T), F = []; for (const [id, n] of mix) { const r = W.ready(s, id, T, source); let k = Math.min(n, r.n); for (const q of r.L) while (k > 0 && q.n > 0) { q.n--; k--; W.R[s].stock[id]--; if (UNIT[id].s.kind !== 'drone') { if (q.b) q.b.n--; else q.a.tube--; } F.push({ id, x0: q.x, y0: q.y, d: q.d }); } } if (!F.length) return 0; const sal = { s, T, n: F.length, left: F.length, stop: 0, hit: 0, lost: 0, broke: false, foe: T.a ? T.a.side : P[T.p].o, name: T.a ? T.a.name : T.b ? `${BUILD[T.b.k].name} in ${name(T.p)}` : name(T.p) }; F.forEach(m => m.dur = Math.max(2.2, m.d / UNIT[m.id].s.v / 24 * DAY)); const end = Math.max(...F.map(m => m.dur - plan1[UNIT[m.id].s.kind])); const c = {}; for (const m of F) { const k = UNIT[m.id].s.kind; c[k] = (c[k] || 0) + 1; W.sky.push({ ...m, sal, s: UNIT[m.id].s, x1: x, y1: y, ox: (rnd() - .5) * 16, oy: (rnd() - .5) * 11, t: -(end + plan1[k] - m.dur) - c[k] * .13, bend: (rnd() - .5) * .18 }); } W.on('launch', sal); return F.length; };
-  function strikeArmy(a, d) { if (a.fight) { const G = a.fight.f.s[a.fight.list[0].includes(a) ? 0 : 1]; return hurt(G, d, g => g.kind !== 'planes') || 0; } let lost = 0; a.hurt ||= {}; while (d > .5 && a.units.length) { let r = rnd() * size(a), u = a.units.find(q => (r -= q[1]) < 0) || a.units[0]; const h = CLASS[UNIT[u[0]].c].hp * UNIT[u[0]].q, need = h - (a.hurt[u[0]] || 0); if (d >= need) { d -= need; a.hurt[u[0]] = 0; lost++; if (!--u[1]) a.units.splice(a.units.indexOf(u), 1); } else { a.hurt[u[0]] = (a.hurt[u[0]] || 0) + d; d = 0; } } W.R[a.side].loss += lost; a.units.length ? W.on('size', a) : kill(a); return lost; }
+  function strikeArmy(a, d) { if (a.fight) { const G = a.fight.f.s[a.fight.list[0].includes(a) ? 0 : 1]; return hurt(G, d, g => g.kind !== 'planes') || 0; } let lost = 0; a.hurt ||= {}; while (d > .5 && a.units.length) { let r = rnd() * size(a), u = a.units.find(q => (r -= q[1]) < 0) || a.units[0]; const h = CLASS[UNIT[u[0]].c].hp * UNIT[u[0]].q, need = h - (a.hurt[u[0]] || 0); if (d >= need) { d -= need; a.hurt[u[0]] = 0; lost++; if (!--u[1]) a.units.splice(a.units.indexOf(u), 1); } else { a.hurt[u[0]] = (a.hurt[u[0]] || 0) + d; d = 0; } } W.R[a.side].loss += lost; if (lost) W.on('casualties',{a,lost}); a.units.length ? W.on('size', a) : kill(a); return lost; }
   function flight(dt) {
     for (const a of W.armies) { if (a.mag) for (const u of a.units) if (a.mag[u[0]] !== undefined) a.mag[u[0]] = Math.min(u[1] * 2, a.mag[u[0]] + u[1] * 2 * dt / 25); if (!a.path && !a.fight && (a.deployAt || 0) <= W.t) a.tube = Math.min(8, a.tube + dt * .25); }
     for (let j = W.sky.length - 1; j >= 0; j--) { const m = W.sky[j], S = m.sal, T = S.T; m.t += dt; if (T.a && !T.a.dead) { m.x1 = T.a.x; m.y1 = T.a.y; } if (m.dead === undefined && m.t > m.dur - .9) { m.dead = false; let t = 0; for (const q of W.cover(m.x1, m.y1, S.s).sort((a, b) => stopOdds(b.u, m.s) - stopOdds(a.u, m.s))) while (!m.dead && t < 2 && q.n >= 1) { q.hit(); t++; m.dead = rnd() < stopOdds(q.u, m.s); W.sams.push({ s: q.side, x: q.x, y: q.y, m, t: -t * .08, d: .9, hit: m.dead }); } } if (m.t < m.dur) continue; W.sky.splice(j, 1); S.left--; const dead = m.dead;
-      const K = { ...STRIKE[m.s.kind] }; if (W.eye(S.s, m.x1, m.y1)) K.dmg *= 1.2; if (dead) S.stop++; else { S.hit++; if (T.b) { if (P[T.p].b.includes(T.b)) { T.b.hp -= K.dmg * 1.1; W.scorch(T.b, P[T.p].o, K.dmg); if (T.b.hp <= 0) { P[T.p].b.splice(P[T.p].b.indexOf(T.b), 1); if (T.b.k === 'air') W.evac(T.b, P[T.p].o); S.broke = true; } else if (T.b.hp < 40) S.off = true; } } else { const a = T.a && !T.a.dead ? T.a : W.armies.find(a => foe(a.side, S.s) && hyp(a.x - m.x1, a.y - m.y1) < 45); if (a) S.lost += strikeArmy(a, K.dmg); } } W.on('impact', { m, dead, x: m.x1 + m.ox, y: m.y1 + m.oy, r: K.dmg }); if (!S.left) W.on('report', S); }
+      const K = { ...STRIKE[m.s.kind] }; if (W.eye(S.s, m.x1, m.y1)) K.dmg *= 1.2; if (dead) S.stop++; else { S.hit++; if (!T.a && T.p !== undefined) {
+        const d = W.damageProvince(T.p,S.s,K.dmg * 1.1,T.b);
+        S.broke ||= d.broke; S.off ||= d.off; S.damaged = (S.damaged || 0) + d.damaged;
+      } else { const a = T.a && !T.a.dead ? T.a : W.armies.find(a => foe(a.side, S.s) && hyp(a.x - m.x1, a.y - m.y1) < 45); if (a) S.lost += strikeArmy(a, K.dmg); } } W.on('impact', { m, dead, x: m.x1 + m.ox, y: m.y1 + m.oy, r: K.dmg }); if (!S.left) W.on('report', S); }
   }
   /* artillery shells anything in range by itself */
   function shell(a, dt) { if (!enemies.get(a.side)?.size || a.fight || a.rout > 0 || (a.sh -= dt) > 0) return; const n = a.units.filter(u => UNIT[u[0]].c === 'art').reduce((s, u) => s + u[1], 0); a.sh = 3.5; if (!n) return; let e = null, d = 112; for (const b of W.armies) if (foe(b.side, a.side) && !(b.rout > 0)) { const q = hyp(a.x - b.x, a.y - b.y); if (q < d) { d = q; e = b; } } if (e) { strikeArmy(e, n * 1.7); W.on('shell', { a, e, n }); } }

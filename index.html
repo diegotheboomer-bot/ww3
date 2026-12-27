@@ -13,7 +13,7 @@
 </head>
 <body>
 <canvas id="map" aria-label="World map"></canvas><canvas id="over" aria-hidden="true"></canvas>
-<div id="armies"></div><div id="airfields"></div><div id="tip" hidden></div>
+<div id="armies"></div><div id="airfields"></div><div id="flights"></div><div id="tip" hidden></div>
 <header>
   <button class="pill" id="who" aria-label="Main menu"><span id="flag"></span><span id="whoN"></span><span id="whoK"></span></button>
   <div class="pill" id="res" aria-label="Resources"></div>
@@ -26,6 +26,7 @@
 <nav id="dock" aria-label="Commands"><i id="lens" aria-hidden="true"></i>
   <button data-go="cyber"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 4h20v13H2zM8 19h8v2H8zM6 8l3 2.500L6 13v2l5-4.500L6 6zM12 13h6v2h-6z"/></svg>Cyber</button>
   <button data-go="eco"><svg viewBox="0 0 24 24"><path d="M3 21V11h4v10zM10 21V3h4v18zM17 21v-7h4v7z"/></svg>Power</button>
+  <button data-go="info"><svg viewBox="0 0 24 24"><path d="M4 3h16v18H4zM7 7v2h10V7zm0 4v2h10v-2zm0 4v2h7v-2z" fill-rule="evenodd"/></svg>Info<span id="infoCount" hidden></span></button>
   <button data-go="tree"><svg viewBox="0 0 24 24"><path d="M3 3h6v6H7v4h4v-2h6v6h-6v-2H7v2h2v4H3v-4h2V9H3zM15 3h6v6h-6z"/></svg>Tree</button>
 </nav>
 <section id="sheet" aria-label="Details" hidden></section>
@@ -47,8 +48,8 @@
       <section><h3>Take land</h3><p><b>Walk on it and it is yours.</b>Drag an army anywhere. Every empty enemy zone it crosses turns your colour. A zone held by enemy troops stays theirs until you beat them.</p><p><b>Reach the city to get what is in it.</b>Its factories, power plants and missile bases become yours.</p><p><b>Cut them off.</b>Land with no link to a city its owner holds goes striped and collapses. Armies trapped inside run out of supply.</p></section>
       <section><h3>Win battles</h3><p><b>Bring the right units.</b>Two armies meet and fire every 1.25 seconds. A side breaks at 30% strength and falls back, or is lost if it has nowhere to go.</p><p><b>Win the tactics.</b>Push beats Flank, Flank beats Dig in, Dig in beats Push, for 30% more damage. You see the enemy switch 3 seconds early.</p><p><b>Attack from two sides.</b>Each extra direction adds 20%. Cities and mountains protect the defender, so call in guns and jets.</p></section>
       <section><h3>Take over a country</h3><p><b>Break its will to fight.</b>It starts at 100. Losing the capital costs 44, all other home cities 56, army losses up to 25 and a blackout up to 19.</p><p><b>At 0 it surrenders.</b>You choose: annex it and own everything that is left, or make it an ally that fights for you and pays you.</p><p><b>Win by uniting the map through annexations and alliances.</b>Your own will counts too. Bombing power plants wears a country down without a single tank.</p></section>
-      <section><h3>Rule the sky</h3><p><b>Planes live at airports.</b>New ones travel there by truck. Open Air, pick planes, tap a target. They fly out, strike, come home and rearm.</p><p><b>Radar does the watching.</b>What it sees, air defence and fighters attack by themselves. Stealth jets are found late.</p><p><b>Satellites lift the fog.</b>Enemy armies far from your land stay hidden until something of yours is near or a satellite passes over.</p></section>
-      <section><h3>Keep the trucks rolling</h3><p><b>Oil and chips drive to the next city.</b>So do new planes. If the truck burns, the load is gone.</p><p><b>FPV teams hunt trucks.</b>Put nets over a province and 9 in 10 of those drones miss.</p><p><b>Cargo planes feed the front.</b>They drop supplies to cut-off armies and make airports rearm twice as fast.</p></section>
+      <section><h3>Rule the sky</h3><p><b>Planes live at airports.</b>Aircraft park at the airport in their factory province. Select the airport to launch a flight. Select an aircraft in flight to change its orders. They fly out, strike, come home and rearm.</p><p><b>Radar does the watching.</b>What it sees, air defence and fighters attack by themselves. Stealth jets are found late.</p><p><b>Satellites lift the fog.</b>Enemy armies far from your land stay hidden until something of yours is near or a satellite passes over.</p></section>
+      <section><h3>Keep the trucks rolling</h3><p><b>Oil and chips drive to the next city.</b>Metal also travels by convoy to factories. A destroyed convoy loses its cargo.</p><p><b>FPV teams hunt trucks.</b>Put nets over a province and 9 in 10 of those drones miss.</p><p><b>Cargo planes feed the front.</b>They drop supplies to cut-off armies and make airports rearm twice as fast.</p></section>
     </div>
     <div class="prac"><nav id="presets" aria-label="Example battles"></nav>
       <div class="cv"><canvas id="pCv" aria-label="Practice battle"></canvas><p id="pLine"></p></div>
