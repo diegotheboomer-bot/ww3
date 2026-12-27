@@ -88,8 +88,14 @@
   W.satLeft = q => Math.max(0, LIFE - (W.t - q.t)); W.orbit = s => { const R = W.R[s]; if (R.sats.length >= 3 || !P().some(p => p.o === s && p.b.some(b => b.k === 'space' && W.live(b))) || !W.can(s, W.satCost)) return false; W.pay(s, W.satCost); R.sats.push({ t: W.t, ph: rnd() }); W.on('orbit', { s }); return true; };
   W.eye = (s, x, y) => ALL.some(o => pal(o, s) && W.R[o].sats.some(q => { const [a, b] = W.satAt(q); return hyp(a - x, b - y) < SWATH; }));
   /* enemy armies show up when something of ours is close, or a satellite passes */
-  function look() { const me = W.me, near = i => pal(W.Z[i].o, me); for (const a of W.armies) { if (!foe(a.side, me)) { a.seen = 1e9; continue; } const z = W.zone(a.x, a.y); if (a.fight || z >= 0 && (near(z) || W.Z[z].nb.some(near)) || W.armies.some(b => pal(b.side, me) && near2(a, b) < 175) || W.air.some(f => pal(f.s, me) && near2(a, f) < 140) || W.eye(me, a.x, a.y)) a.seen = W.t; else if (a.seen > 1e8 || a.seen === undefined) a.seen = -99; } for (const c of W.cars) c.vis = pal(c.s, me) || W.armies.some(b => pal(b.side, me) && near2(c, b) < 200) || W.eye(me, c.x, c.y); }
-  W.vis = a => pal(a.side, W.me) || W.t - (a.seen ?? -99) < 12; W.lookNow = () => { scan(); look(); };
+  function look() {
+    const me = W.me, scouts = W.armies.filter(a => a.side === me);
+    const detected = a => scouts.some(b => (b.scout || foe(a.side, me)) && near2(a, b) < 120) ||
+      W.air.some(f => f.s === me && near2(a, f) < 140) || W.eye(me, a.x, a.y);
+    for (const a of W.armies) if (a.side !== me && (a.fight?.side.includes(me) || detected(a))) a.seen = W.t;
+    for (const c of W.cars) c.vis = c.s === me || detected(c);
+  }
+  W.vis = a => a.side === W.me || W.t - (a.seen ?? -99) < 12; W.lookNow = () => { scan(); look(); };
 
   /* ---------- computer air staff. Cargo planes work alone for everybody */
   function cargo(s) {
@@ -116,6 +122,17 @@
     P().forEach((p, i) => { if (!BLOC[p.o]) return; goods(p, i, dt); if (p.nt > 0 && p.nt < 1) p.nt = Math.min(1, p.nt + dt / 8); for (const b of p.b) if (b.k === 'air') { tidy(b); if (b.sup > 0) b.sup = Math.max(0, b.sup - dt); if (!W.live(b)) continue; for (let k = b.r.length; k--;) { const r = b.r[k]; r.t -= dt * (b.sup > 0 ? 2 : 1); if (r.t <= 0) { b.r.splice(k, 1); land(b, r.id, r.n); } } } });
     if ((mid -= dt) <= 0) { mid = .3; scan(); defend(); for (const a of W.armies) hunt(a); } if ((slow -= dt) <= 0) { slow = .8; look(); scramble(); for (const s of ALL) W.R[s].sats = W.R[s].sats.filter(q => W.satLeft(q) > 0); } if ((cg -= dt) <= 0) { cg = 5; for (const s of ALL) if (BLOC[s] && foes(s).length) cargo(s); }
   };
-  /* opening position: aircraft start at airports, everything else as armies */
-  W.deploy = () => { for (const n in PLANTS) PLANTS[n].forEach(k => W.P[W.at(n)].b.push({ k, hp: 70, made: 1, n: 4, ...(k === 'air' ? { w: {}, r: [] } : {}) })); START.forEach(([n, p, u, s]) => { const q = W.P[W.at(p)], side = s || UNIT[u[0][0]].n, men = u.filter(x => !winged(UNIT[x[0]])); u.filter(x => winged(UNIT[x[0]])).forEach(([id, k]) => W.base(side, id, k, q.x, q.y)); if (men.length) W.spawn(n, side, q.x, q.y, men); }); STOCK.forEach(([s, id, n]) => W.R[s].stock[id] = n); };
+  /* Equal opening garrisons, no installations or stockpiles */
+  W.deploy = () => {
+    for (const s of ALL) {
+      const p = W.P[W.at(CAPITAL[s])];
+      // Leave the city itself available as a separate touch target.
+      let x = p.x, y = p.y;
+      outer: for (const r of [68, 54, 42, 30]) for (let j = 0; j < 16; j++) {
+        const a = j * Math.PI / 8, u = p.x + r * Math.cos(a), v = p.y + r * Math.sin(a);
+        if (W.Z[W.zone(u, v)]?.o === s) { x = u; y = v; break outer; }
+      }
+      W.spawn(p.n + ' Guard', s, x, y, [[rifle(s), 4]]);
+    }
+  };
 })();

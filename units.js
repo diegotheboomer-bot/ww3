@@ -3,7 +3,7 @@
 const BRANCHES = ['Infantry', 'Armour', 'Artillery', 'Air defence', 'Fighters', 'Strike aircraft', 'Drones', 'Missiles', 'Transport'];
 const NATIONS = {
   U: { name: 'United States', short: 'USA', mark: 'us', dust: '#a08a64', pat: 2, gnd: ['#a48b62', '#8c744d', '#a48b62'], air: ['#7f898f', '#6b757c', '#969fa5'], kit: ['#8b8060', '#66624a', '#4f4531'] },
-  E: { name: 'Europe', short: 'Europe', mark: 'eu', dust: '#77684a', gnd: ['#4b5a39', '#54422e', '#22251f'], air: ['#848f96', '#78838a', '#9aa4aa'], kit: ['#5f6743', '#3f452d', '#4e3f2c'] },
+  E: { name: 'France', short: 'Europe', mark: 'eu', dust: '#77684a', gnd: ['#4b5a39', '#54422e', '#22251f'], air: ['#848f96', '#78838a', '#9aa4aa'], kit: ['#5f6743', '#3f452d', '#4e3f2c'] },
   R: { name: 'Russia', short: 'Russia', mark: 'ru', dust: '#6f6148', gnd: ['#465232', '#8d7c52', '#23261f'], air: ['#66798a', '#465a6b', '#93abba'], kit: ['#545c3a', '#383f28', '#6b5c40'] },
   C: { name: 'China', short: 'China', mark: 'cn', dust: '#85764f', pat: 1, gnd: ['#5c6b41', '#a08f60', '#333c28'], air: ['#717c84', '#5f6a72', '#929da4'], kit: ['#6d6f4b', '#8a7d56', '#3c4229'] },
   N: { name: 'Neutral', short: 'Neutral' }
@@ -161,11 +161,32 @@ const KIN = {}; for (const k in TYPE) KIN[k] = BRANCHES.map((_, b) => TYPE[k].ro
 const SLOT = {}; for (const k in KIN) { SLOT[k] = {}; KIN[k].forEach((R, b) => R.forEach((r, i) => r.forEach((id, t) => SLOT[k][id] = { b, r: i, t, prev: r[t - 1] || null }))); }
 /* bloc, kind, own tree row, capital */
 const LAND = {
-  U: { name: 'United States', col: '#4a9fe0', bloc: 'W', k: 'a', row: 'U', cap: 'Washington' }, E: { name: 'Europe', col: '#3dbb9b', bloc: 'W', k: 'a', row: 'E', cap: 'Paris' },
+  U: { name: 'United States', col: '#4a9fe0', bloc: 'W', k: 'a', row: 'U', cap: 'Washington' }, E: { name: 'France', col: '#3dbb9b', bloc: 'W', k: 'a', row: 'E', cap: 'Paris' },
   K: { name: 'United Kingdom', col: '#8f86e0', bloc: 'W', k: 'a', row: 'E', cap: 'London' }, J: { name: 'Japan', col: '#d98fb4', bloc: 'W', k: 'a', row: 'U', cap: 'Tokyo' },
   R: { name: 'Russia', col: '#e05347', bloc: 'O', k: 'b', row: 'R', cap: 'Moscow' }, C: { name: 'China', col: '#e3a93f', bloc: 'O', k: 'b', row: 'C', cap: 'Beijing' }, P: { name: 'Iran', col: '#b7774a', bloc: 'O', k: 'b', row: 'R', cap: 'Tehran' },
   I: { name: 'India', col: '#e8925a', bloc: 'O', k: 'c', row: 'M', cap: 'Delhi' }, T: { name: 'Türkiye', col: '#7fb6c9', bloc: 'W', k: 'c', row: 'M', cap: 'Ankara' }
 };
+// Each selectable country needs a city on the existing province map.
+// A regional center represents the capital where the map omits it.
+const REGIONS = {
+  CA: ['Canada','Ottawa','Winnipeg','Calgary','Quebec'], KR: ['South Korea','Seoul'], TW: ['Taiwan','Taipei'], PH: ['Philippines','Manila'],
+  IS: ['Iceland','Reykjavik'], ES: ['Spain','Madrid'], IT: ['Italy','Rome'], DE: ['Germany','Berlin'], NO: ['Norway','Oslo'],
+  SE: ['Sweden','Stockholm'], FI: ['Finland','Helsinki'], LV: ['Latvia','Riga'], PL: ['Poland','Warsaw'], UA: ['Ukraine','Kyiv'],
+  RO: ['Romania','Bucharest'], GR: ['Greece','Athens'], BY: ['Belarus','Minsk'], KP: ['North Korea','Pyongyang'], MN: ['Mongolia','Ulaanbaatar'],
+  KZ: ['Kazakhstan','Astana','Aktau'], UZ: ['Uzbekistan','Tashkent'], GE: ['Georgia','Tbilisi'], IQ: ['Iraq','Baghdad'],
+  SA: ['Saudi Arabia','Riyadh'], YE: ['Yemen',"Sana'a"], EG: ['Egypt','Cairo'], LY: ['Libya','Tripoli'], DZ: ['Algeria','Algiers'],
+  MA: ['Morocco','Rabat'], SD: ['Sudan','Khartoum'], ML: ['Mali','Bamako'], NG: ['Nigeria','Lagos'], TD: ['Chad',"N'Djamena"],
+  ET: ['Ethiopia','Addis Ababa'], PK: ['Pakistan','Karachi'], MM: ['Myanmar','Yangon'], TH: ['Thailand','Bangkok'], VN: ['Vietnam','Hanoi'],
+  MX: ['Mexico','Mexico City'], GT: ['Guatemala','Guatemala'], CU: ['Cuba','Havana'], CO: ['Colombia','Bogota'], VE: ['Venezuela','Caracas'], GL: ['Greenland','Nuuk']
+};
+const REGION_OWNER = {};
+for (const [code, [name, cap, ...others]] of Object.entries(REGIONS)) {
+  const model = 'CA KR TW PH'.split(' ').includes(code) ? 'U' : 'IS ES IT DE NO SE FI LV PL UA RO GR'.split(' ').includes(code) ? 'E' : 'BY KP KZ'.split(' ').includes(code) ? 'R' : 'T';
+  const col = ['#d18266','#67afad','#9298db','#d7ad5b','#68ad82','#c580aa','#669ece'][Object.keys(LAND).length % 7];
+  LAND[code] = { ...LAND[model], name, cap, col };
+  for (const city of [cap, ...others]) REGION_OWNER[city] = code;
+}
+const rifle = s => ({ U:'usrifle', E:'eurifle', R:'rurifle', C:'cnrifle', M:'mxrifle' })[LAND[s].row];
 const kind = s => TYPE[LAND[s].k], slot = (s, id) => SLOT[LAND[s].k][id];
 /* aircraft that need a runway, how far they fly (km), how fast on the map, and what hides from radar */
 const RUNWAY = new Set(['mq9', 'tb2', 'orion', 'wl2', 'gj11']), HEAVY = { b1b: 1, b2: 1, tu160: 1, h6k: .8 }, STEALTH = new Set(['f22', 'f35', 'b2', 'j20', 'j35', 'su57', 'gj11']);
