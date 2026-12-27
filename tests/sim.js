@@ -10,7 +10,17 @@ function check() {
 }
 function load() { const D = JSON.parse(txt); W.w = D.w; W.h = D.h; W.load(D); }
 for (let r = 0; r < wars; r++) {
-  if (r) W.reset(); load(); W.deploy(); W.me = 'none'; let peace = null, slow = 0; const gone = []; W.on = (t, x) => { if (t === 'peace') peace = x.s; if (t === 'yield') gone.push(x.s); };
+  if (r) W.reset(); load(); W.deploy();
+  if (!r) {
+    const route = W.route(...W.xy(26.5, 40), ...W.xy(43.5, 40));
+    const minutes = W.eta({ side: 'T' }, route) / 60;
+    bad(!(minutes > 50 && minutes < 70), 'unexpected Türkiye crossing time ' + minutes);
+    const [x, y] = W.xy(30, 40), field = { x, y };
+    bad(!W.inRange(field, 'f35', ...W.xy(30, 49)) || W.inRange(field, 'f35', ...W.xy(30, 51)), 'F-35 radius');
+    bad(W.inRange(field, 'tb2', ...W.xy(30, 42)) || !W.inRange(field, 'b2', ...W.xy(30, 60)), 'drone and bomber radii');
+    console.log('Türkiye crossing', minutes.toFixed(1), 'minutes at 1x, aircraft radius checks passed');
+  }
+  W.me = 'none'; let peace = null, slow = 0; const gone = []; W.on = (t, x) => { if (t === 'peace') peace = x.s; if (t === 'yield') gone.push(x.s); };
   for (let i = 0; i < mins * 1200 && !W.won; i++) { const t0 = performance.now(); W.tick(.05); slow = Math.max(slow, performance.now() - t0); if (peace) { W.settle(peace, 'annex'); peace = null; } if (i % 400 === 0) check(); }
   const z = { W: 0, O: 0 }; W.Z.forEach(q => { const b = GAME.BLOC0[q.o]; if (b in z) z[b]++; }); out.push(Math.round(100 * z.W / (z.W + z.O)));
   const won = W.won, a = JSON.stringify(W.save()), f = s => { const q = JSON.parse(s); return JSON.stringify([q.z, q.t, q.a.length, q.a.reduce((n, e) => n + e[4].reduce((m, u) => m + u[1], 0), 0), q.p.map(e => [e[0], e[1].length])]); };

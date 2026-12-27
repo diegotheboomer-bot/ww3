@@ -1,6 +1,6 @@
 /* The war itself: zones, armies, battles, economy, strikes, hacks and the computer players. No drawing here.
    Tell the screen about things through World.on(type, data). */
-const ALL = Object.keys(LAND), BLOC0 = Object.fromEntries(ALL.map(s => [s, LAND[s].bloc])), BLOC = { ...BLOC0 }, DAY = 40, SPEED = 25, TOUCH = 38;
+const ALL = Object.keys(LAND), BLOC0 = Object.fromEntries(ALL.map(s => [s, LAND[s].bloc])), BLOC = { ...BLOC0 }, DAY = 40, MARCH_KM_S = 1600 / 3600, TOUCH = 38;
 const foe = (a, b) => !!BLOC[a] && !!BLOC[b] && BLOC[a] !== BLOC[b], pal = (a, b) => !!BLOC[a] && BLOC[a] === BLOC[b], foes = s => ALL.filter(o => foe(o, s));
 const CAPITAL = Object.fromEntries(ALL.map(s => [s, LAND[s].cap])), WILL = { cap: 44, city: 56, army: 25, dark: 19 }, MARKET = { o: [4, 20], c: [9, 10] };
 const GROUP = { arms: 'arms', fab: 'fab', oil: 'fab', data: 'fab', base: 'def', shield: 'def', air: 'def', radar: 'def', space: 'fab' };
@@ -28,18 +28,27 @@ const World = (() => {
   W.zoneNear = (x, y) => { const z = W.zone(x, y); if (z >= 0) return z; let b = -1, d = 34; for (const q of Z) { const e = hyp(q.x - x, q.y - y); if (e < d) { d = e; b = q.i; } } return b; };
 
   /* ---------- movement: shortest way over land and sea, then pulled straight and rounded, so nobody zig-zags */
-  let gs, from, tag, heap = [], run = 0; const push = (n, f) => { let i = heap.length; heap.push([f, n]); while (i) { const p = i - 1 >> 1; if (heap[p][0] <= f) break; heap[i] = heap[p]; i = p; heap[i] = [f, n]; } }, pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { let i = 0; for (; ;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= l[0]) break; heap[i] = heap[c]; i = c; } heap[i] = l; } return r[1]; };
+  let gs, from, tag, heap = [], run = 0; const push = (n, f) => { let i = heap.length; const item = [f, n]; heap.push(item); while (i) { const p = i - 1 >> 1; if (heap[p][0] <= f) break; heap[i] = heap[p]; i = p; } heap[i] = item; }, pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { let i = 0; for (; ;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= l[0]) break; heap[i] = heap[c]; i = c; } heap[i] = l; } return r[1]; };
   function line(a, b) { let x = a % GW, y = a / GW | 0; const X = b % GW, Y = b / GW | 0, n = Math.max(Math.abs(X - x), Math.abs(Y - y)) * 2 || 1; let sw = 0, last = G[a] < 0; for (let i = 1; i <= n; i++) { const c = Math.round(y + (Y - y) * i / n) * GW + Math.round(x + (X - x) * i / n); if (!OK[c]) return 99; const s = G[c] < 0; if (s !== last) { sw++; last = s; } } return sw; }
   W.route = (x0, y0, x1, y1) => {
     gs ||= new Float32Array(GW * GH); from ||= new Int32Array(GW * GH); tag ||= new Int32Array(GW * GH); run++; heap = [];
     const cl = (v, m) => Math.max(0, Math.min(m - 1, v / Qp | 0)), S = cl(y0, GH) * GW + cl(x0, GW), T = cl(y1, GH) * GW + cl(x1, GW), tx = T % GW, ty = T / GW | 0; if (!OK[T]) return null; gs[S] = 0; from[S] = -1; tag[S] = run; push(S, 0); let ok = S === T;
-    while (heap.length) { const c = pop(); if (c === T) { ok = true; break; } const cx = c % GW, cy = c / GW | 0, g0 = gs[c], sea = G[c] < 0; for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) { if (!dx && !dy) continue; const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= GW || ny >= GH) continue; const n = ny * GW + nx; if (!OK[n]) continue; const v = g0 + (dx && dy ? 1.414 : 1) + (sea !== G[n] < 0 ? 9 : 0); if (tag[n] !== run || v < gs[n] - 1e-3) { gs[n] = v; tag[n] = run; from[n] = c; push(n, v + hyp(tx - nx, ty - ny) * .999); } } }
+    // Octile distance matches diagonal steps. Negative tags skip stale heap entries.
+    while (heap.length) { const c = pop(); if (tag[c] === -run) continue; tag[c] = -run; if (c === T) { ok = true; break; } const cx = c % GW, cy = c / GW | 0, g0 = gs[c], sea = G[c] < 0; for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) { if (!dx && !dy) continue; const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= GW || ny >= GH) continue; const n = ny * GW + nx; if (!OK[n] || tag[n] === -run) continue; const v = g0 + (dx && dy ? 1.414 : 1) + (sea !== G[n] < 0 ? 9 : 0); if (tag[n] !== run || v < gs[n] - 1e-3) { gs[n] = v; tag[n] = run; from[n] = c; const ax = Math.abs(tx - nx), ay = Math.abs(ty - ny); push(n, v + Math.max(ax, ay) + .414 * Math.min(ax, ay)); } } }
     if (!ok) return null; const C = []; for (let c = T; c !== -1; c = from[c]) C.push(c); C.reverse(); const sw = [0]; for (let i = 1; i < C.length; i++) sw[i] = sw[i - 1] + (G[C[i]] < 0 !== G[C[i - 1]] < 0 ? 1 : 0);
     let pts = [[x0, y0]], i = 0; while (i < C.length - 1) { let j = Math.min(C.length - 1, i + 90); while (j > i + 1 && line(C[i], C[j]) > sw[j] - sw[i]) j = j - i > 12 ? j - 4 : j - 1; i = j; pts.push([(C[i] % GW + .5) * Qp, ((C[i] / GW | 0) + .5) * Qp]); } pts[pts.length - 1] = [x1, y1]; if (pts.length === 1) pts.push([x1, y1]);
     for (let k = 0; k < 3; k++) { const o = [pts[0]]; for (let j = 0; j < pts.length - 1; j++) { const [a, b] = pts[j], [c, d] = pts[j + 1]; if (j) o.push([a * .75 + c * .25, b * .75 + d * .25]); if (j < pts.length - 2) o.push([a * .25 + c * .75, b * .25 + d * .75]); } o.push(pts[pts.length - 1]); pts = o; } return pts;
   };
-  const pace = a => { const z = W.zone(a.x, a.y); return SPEED * (a.rout > 0 ? 1.8 : 1) * (z < 0 ? 1.9 : (P[Z[z].p].t === 'hills' ? .7 : 1) * (pal(Z[z].o, a.side) ? 1.35 : 1)); };
-  W.eta = (a, r) => { let t = 0; for (let i = 1; i < r.length; i++) { const [x, y] = r[i], [u, v] = r[i - 1], n = Math.ceil(hyp(x - u, y - v) / 30); for (let k = 0; k < n; k++) t += hyp(x - u, y - v) / n / pace({ x: u + (x - u) * k / n, y: v + (y - v) * k / n, side: a.side }); } return t; };
+  // At 1x, 1,600 km of friendly open ground takes one hour. Correct for Mercator scale.
+  W.kmPerUnit = y => 6371 * rad * 283 / W.w * Math.cos(W.ll(0, y)[1] * rad);
+  const pace = a => {
+    const z = W.zone(a.x, a.y), terrain = z < 0 ? 1.4 : (P[Z[z].p].t === 'hills' ? .8 : 1) * (pal(Z[z].o, a.side) ? 1 : .8);
+    return MARCH_KM_S * terrain * (a.rout > 0 ? 1.8 : 1) / W.kmPerUnit(a.y);
+  };
+  W.eta = (a, r) => { let t = 0; for (let i = 1; i < r.length; i++) {
+    const [x, y] = r[i], [u, v] = r[i - 1], d = hyp(x - u, y - v), n = Math.ceil(d / Qp);
+    for (let k = 0; k < n; k++) { const f = (k + .5) / n; t += d / n / pace({ x: u + (x - u) * f, y: v + (y - v) * f, side: a.side, rout: a.rout - t }); }
+  } return t; };
   W.order = (a, x, y, hunt = null) => { if (a.fight || a.rout > 0) return false; const r = W.route(a.x, a.y, x, y); if (!r) return false; a.path = r.slice(1); a.hunt = hunt; a.ht = 0; a.apart = false; return true; };
   W.spawn = (nm, side, x, y, units) => { const free = (x, y) => !W.armies.some(b => hyp(b.x - x, b.y - y) < 40); if (!free(x, y)) { const z = W.zone(x, y), O = [[44, 0], [-44, 0], [0, 42], [0, -42], [44, 42], [-44, 42], [88, 0], [-88, 0], [132, 0]].map(([a, b]) => [x + a, y + b]).filter(q => free(...q)), o = O.find(q => W.zone(...q) === z) || O[0]; if (o) [x, y] = o; } const a = { id: nid++, name: nm, side, x, y, units: units.map(u => [...u]), path: null, dry: 0, rout: 0, fight: null, tube: 0, sh: rnd() * 4 }; W.armies.push(a); W.on('army', a); return a; };
   const kill = a => { a.dead = true; W.armies = W.armies.filter(b => b !== a); W.on('gone', a); };
@@ -107,7 +116,7 @@ const World = (() => {
     for (const [id, n] of L) { let left = n, all = S.reduce((t, s) => t + (f.own[i][s]?.[id] || 0), 0); for (const s of S) { const h = f.own[i][s]?.[id] || 0; if (!h) continue; const k = Math.min(left, Math.round(left * h / all)); if (k) got[s].push([id, k]); left -= k; all -= h; } }
     for (const s of S) { const M = f.list[i].filter(a => a.side === s); M.slice(1).forEach(kill); M[0].fight = null; if (got[s].length) { M[0].units = got[s]; W.on('size', M[0]); O.push(M[0]); } else kill(M[0]); } return O;
   }
-  function flee(a, x, y) { a.path = null; if (size(a) < 3) { kill(a); return false; } let b = null, d = 460; for (const z of Z) { if (!pal(z.o, a.side) || W.cut.has(z.i)) continue; const e = hyp(z.x - a.x, z.y - a.y); if (e < 85 || e > d || hyp(z.x - x, z.y - y) < 85 || W.enemies(z.x, z.y, a.side, 80).length) continue; d = e; b = z; } const r = b && W.route(a.x, a.y, b.x, b.y); if (!r) { kill(a); return false; } a.path = r.slice(1); a.hunt = null; a.rout = 7; return true; }
+  function flee(a, x, y) { a.path = null; if (size(a) < 3) { kill(a); return false; } let b = null, d = 460; for (const z of Z) { if (!pal(z.o, a.side) || W.cut.has(z.i)) continue; const e = hyp(z.x - a.x, z.y - a.y); if (e < 85 || e > d || hyp(z.x - x, z.y - y) < 85 || W.enemies(z.x, z.y, a.side, 80).length) continue; d = e; b = z; } const r = b && W.route(a.x, a.y, b.x, b.y); if (!r) { kill(a); return false; } a.path = r.slice(1); a.hunt = null; a.rout = W.eta(a, r) / 1.8; return true; }
   function end(f, w) { W.fights = W.fights.filter(q => q !== f); [0, 1].forEach(i => { const S = [...new Set(f.list[i].map(a => a.side))], n = Math.max(0, f.n[i] - Combat.size(Combat.left(f.f.s[i]))); S.forEach(s => W.R[s].loss += n / S.length); }); const win = deal(f, w), lose = deal(f, 1 - w), left = [0, 1].map(i => (i === w ? win : lose).reduce((s, a) => s + size(a), 0)), away = lose.filter(a => flee(a, f.x, f.y)).length; f.res = { w, left, away: away || !lose.length, had: lose.length }; W.on('end', f); }
   W.tactic = (f, k) => { const i = f.side[0] === W.me ? 0 : f.side[1] === W.me ? 1 : -1; if (i < 0 || f.cd.tac > 0 || f.f.tac[i] === k) return false; f.f.tac[i] = k; f.cd.tac = 3; return true; };
   W.withdraw = f => { const i = f.side[0] === W.me ? 0 : 1; end(f, 1 - i); };
@@ -158,7 +167,12 @@ const World = (() => {
     if (W.t > 25 && rnd() < .45) raid(s); if (W.t > 35 && rnd() < .3) { const F = foes(s), e = W.R[s]; hackAI(s, F, e); }
   }
   const hackAI = (s, F) => { const k = pick(['grid', 'grid', 'bank', 'radar', 'shield']); W.hack(s, k, pick(F)); };
-  function raid(s) { const st = W.R[s].stock, ids = Object.keys(st).filter(i => st[i] > 0); if (!ids.length) return; const T = []; P.forEach((p, i) => { if (foe(p.o, s)) p.b.forEach(b => { if (W.live(b)) T.push({ p: i, b, w: BUILD[b.k].power ? 3 : b.k === 'shield' ? .5 : 1 }); }); }); W.armies.forEach(a => { if (foe(a.side, s)) T.push({ a, w: .8 }); }); const L = T.filter(t => { const [x, y] = W.spot(t); return ids.some(id => W.ready(s, id, t).n > 1 && W.km(x, y, x, y) === 0); }); if (!L.length) return; let r = rnd() * L.reduce((a, t) => a + t.w, 0); const t = L.find(t => (r -= t.w) < 0) || L[0], mix = W.suggest(s, t); if (mix.length && mix.reduce((a, m) => a + m[1], 0) > 1) W.strike(s, t, mix); }
+  function raid(s) { const st = W.R[s].stock, ids = Object.keys(st).filter(i => st[i] > 0); if (!ids.length) return; const T = []; P.forEach((p, i) => { if (foe(p.o, s)) p.b.forEach(b => { if (W.live(b)) T.push({ p: i, b, w: BUILD[b.k].power ? 3 : b.k === 'shield' ? .5 : 1 }); }); }); W.armies.forEach(a => { if (foe(a.side, s)) T.push({ a, w: .8 }); }); // Launch sites are unchanged while scoring targets. Avoid rebuilding and sorting them per target.
+    const launch = ids.filter(id => st[id] > 1).map(id => ({ km: UNIT[id].s.km, pads: W.pads(s, id).filter(q => q.n) }));
+    const L = T.filter(t => { const [x, y] = W.spot(t); return launch.some(({ km, pads }) => {
+      let n = 0; for (const q of pads) if (W.km(q.x, q.y, x, y) <= km && (n += q.n) > 1) return true;
+      return false;
+    }); }); if (!L.length) return; let r = rnd() * L.reduce((a, t) => a + t.w, 0); const t = L.find(t => (r -= t.w) < 0) || L[0], mix = W.suggest(s, t); if (mix.length && mix.reduce((a, m) => a + m[1], 0) > 1) W.strike(s, t, mix); }
   /* a sensible mix: enough drones to empty the interceptors, then the best missiles in range */
   W.suggest = (s, T) => { const [x, y] = W.spot(T), g = W.cover(x, y, s).reduce((a, q) => a + Math.floor(q.n), 0), M = [], L = Object.keys(W.R[s].stock).map(id => [id, W.ready(s, id, T).n]).filter(q => q[1] > 0); for (const [id, n] of L.filter(q => UNIT[q[0]].s.kind === 'drone')) M.push([id, Math.min(n, Math.max(2, Math.ceil(g * 1.2)))]); let need = T.b ? 3 : 4; for (const [id, n] of L.filter(q => UNIT[q[0]].s.kind !== 'drone').sort((a, b) => STRIKE[UNIT[a[0]].s.kind].dmg - STRIKE[UNIT[b[0]].s.kind].dmg)) { const k = Math.min(n, need); if (k > 0) { M.push([id, k]); need -= k; } } return M; };
   function invest(s) {
@@ -172,9 +186,9 @@ const World = (() => {
 
   /* ---------- one tick */
   let ct = 0, pt = 0, wt = 0; W.tick = dt => {
-    W.t += dt; economy(dt); for (const a of [...W.armies]) { if (a.dead) continue; if (a.rout > 0) a.rout = Math.max(0, a.rout - dt); shell(a, dt); if (a.fight || !a.path) continue;
-      if (a.hunt) { if (a.hunt.dead || a.hunt.rout > 0) a.hunt = null; else if ((a.ht += dt) > 1.5) { a.ht = 0; const r = W.route(a.x, a.y, a.hunt.x, a.hunt.y); if (r) a.path = r.slice(1); } }
-      let go = pace(a) * dt; while (go > 0 && a.path.length) { const [x, y] = a.path[0], d = hyp(x - a.x, y - a.y); if (d <= go) { a.x = x; a.y = y; go -= d; a.path.shift(); } else { a.x += (x - a.x) / d * go; a.y += (y - a.y) / d * go; go = 0; } } if (!a.path.length) { a.path = null; a.go = false; a.hunt = null; }
+    W.t += dt; economy(dt); for (const a of [...W.armies]) { if (a.dead) continue; if (a.rout > 0) a.rout = a.path ? Math.max(.01, a.rout - dt) : 0; shell(a, dt); if (a.fight || !a.path) continue;
+      if (a.hunt) { if (a.hunt.dead || a.hunt.rout > 0) a.hunt = null; else if ((a.ht += dt) > 1.5) { a.ht = 0; const [x, y] = a.path.at(-1); if (hyp(x - a.hunt.x, y - a.hunt.y) > Qp) { const r = W.route(a.x, a.y, a.hunt.x, a.hunt.y); if (r) a.path = r.slice(1); } } }
+      let go = pace(a) * dt; while (go > 0 && a.path.length) { const [x, y] = a.path[0], d = hyp(x - a.x, y - a.y); if (d <= go) { a.x = x; a.y = y; go -= d; a.path.shift(); } else { a.x += (x - a.x) / d * go; a.y += (y - a.y) / d * go; go = 0; } } if (!a.path.length) { a.path = null; a.rout = 0; a.go = false; a.hunt = null; }
       if (a.rout > 0) continue; const e = W.armies.find(e => foe(e.side, a.side) && !(e.rout > 0) && hyp(e.x - a.x, e.y - a.y) < TOUCH); if (e) { if (e.fight) { const i = e.fight.list[0].includes(e) ? 1 : 0; join(e.fight, i, a); } else begin(a, e); } }
     for (const f of [...W.fights]) battle(f, dt); flight(dt); W.sky2(dt);
     if ((ct -= dt) <= 0) { ct = .15; for (const a of W.armies) if (!a.fight) occupy(a); for (const a of [...W.armies]) { if (a.dead || a.path || a.fight || a.apart || a.rout > 0) continue; const m = W.armies.find(b => b !== a && b.side === a.side && !b.path && !b.fight && !b.apart && !(b.rout > 0) && hyp(a.x - b.x, a.y - b.y) < 27); if (m) { m.units = sum([m, a]); a.into = m; kill(a); W.on('size', m); } } }

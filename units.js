@@ -169,5 +169,13 @@ const LAND = {
 const kind = s => TYPE[LAND[s].k], slot = (s, id) => SLOT[LAND[s].k][id];
 /* aircraft that need a runway, how far they fly (km), how fast on the map, and what hides from radar */
 const RUNWAY = new Set(['mq9', 'tb2', 'orion', 'wl2', 'gj11']), HEAVY = { b1b: 1, b2: 1, tu160: 1, h6k: .8 }, STEALTH = new Set(['f22', 'f35', 'b2', 'j20', 'j35', 'su57', 'gj11']);
-const winged = u => u.c === 'ftr' || u.c === 'car' || u.c === 'bmb' && u.m.k === 'air' || RUNWAY.has(u.id), reachKm = u => u.c === 'car' ? 4500 : HEAVY[u.id] ? 6000 : u.c === 'drn' ? 1300 : u.c === 'bmb' ? 1500 : 1300;
+const winged = u => u.c === 'ftr' || u.c === 'car' || u.c === 'bmb' && u.m.k === 'air' || RUNWAY.has(u.id);
+// Approximate mission radii for game balance, in km. Payload and reserves vary by mission.
+const RADIUS_KM = {
+  f16: 550, f22: 850, f35: 1100, f15ex: 1250, b1b: 5500, b2: 5500, a10: 460, mq9: 900, c130: 1600, c17: 2250,
+  mirage: 750, typhoon: 1100, rafale: 1400, gripen: 800, tornado: 1300, m2000d: 900, tb2: 150, a400m: 1650,
+  mig29: 700, su30: 1500, su35: 1500, su57: 1500, tu160: 6000, su25: 400, su34: 1100, orion: 250, il76: 2000,
+  j16: 1500, j20: 1800, j10c: 900, j35: 1100, jh7: 1500, h6k: 3500, wl2: 750, gj11: 1200, y20: 2200
+};
+const reachKm = u => RADIUS_KM[u.id] ?? 1000;
 const FPV = new Set(['ussof', 'eusof', 'rusof', 'cnsof', 'mxsof']), HUNT = new Set(['switch', 'hx2', 'lancet']);
