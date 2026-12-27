@@ -8,7 +8,14 @@ npm start
 
 Then open http://localhost:8123. How the code works, the rules and how to make new art: [AGENTS.md](AGENTS.md).
 
-The war in the game is fictional.
+[Play Iron Meridian](https://diegotheboomer-bot.github.io/ww3/)
+
+The campaign is fictional. It uses 53 playable countries and territories on the existing province map. Some countries are represented by a regional center. Each starts at peace with four infantry squads and no infrastructure.
+
+- Select a city and use **+** to build. Barracks train infantry and anti-tank teams. Tank plants produce armor, artillery and air defense. Aircraft factories produce aircraft and drones. Planes need an airport. Missile factories build missiles and one-way drones.
+- Research equipment in **Tree**. Choose **Units** in a city with the right facility to queue production.
+- Select an army and choose **Move**, **Attack** or **Route**. Tap waypoints and press **Set route**. Dragging onto a detected foreign stack asks before declaring war.
+- At 1×, an east–west crossing of Türkiye takes roughly an hour. Orders advance while the game is running. Campaigns use a new save slot, leaving earlier saves and account records untouched.
 
 ## Credits and licences
 

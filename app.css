@@ -59,3 +59,53 @@
 @media(max-height:650px) and (max-width:860px),(max-height:420px){
   [data-step=home] #mTop{display:none}
 }
+
+/* Country selection and field orders */
+#menu #mPick{overflow-y:auto;max-height:46dvh;grid-auto-rows:minmax(68px,auto);align-content:start;scrollbar-color:#658499 transparent}
+#menu #mPick button{min-width:0;padding:7px;gap:6px;white-space:normal}
+#menu #mPick b{font-size:15px;line-height:1.05;overflow-wrap:anywhere}
+.pip strong{display:grid;place-items:center;background:#284151;color:#d6f1ff;border-radius:50%;width:100%;height:100%;font:bold 13px monospace}
+#menu .pick_,#menu .ben{min-height:0}
+#menu[data-step=land] #mBar{max-height:95dvh;overflow-y:auto}
+#sheet [data-construct]{font-weight:700;min-width:44px;min-height:44px;color:#0b1c28;background:#acebfa;font-size:23px}
+#sheet .buildPlus{width:100%;font-size:16px;margin:6px 0}
+#sheet[data-mode=army]{top:auto;bottom:18px;left:50%;right:auto;translate:-50% 0;width:min(620px,calc(100vw - 210px));max-height:45dvh;height:auto;padding:12px 16px;gap:9px;border-radius:19px;background:#0a1a26f5;overflow:auto}
+.unitHead,.orders{display:flex;align-items:center;gap:8px}
+.unitHead i{width:68px;height:46px;background:center/contain no-repeat;flex:none;filter:drop-shadow(0 3px 4px #000b)}
+.unitHead>div{flex:1;min-width:0}
+.unitHead b,.unitHead small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sheet[data-mode=army] small{font-size:14px;color:#b4cad8}
+.orders button{flex:1 1 0;min-width:0;min-height:44px;background:#23394a;border:1px solid #ffffff20;border-radius:10px;font-size:16px;padding:4px}
+.orders button[aria-pressed=true]{background:#98e6fa;color:#061827}
+.orders [data-order=attack][aria-pressed=true]{background:#ff9979}
+.orders button:disabled{opacity:.42}
+.army,.army:hover,.army:active{transition:none!important;animation:none!important;transform-origin:55px 46px;line-height:0}
+.army.far{transform-origin:55px 17px}
+.army .n,.army.far .n,.army.mine .n{height:32px;gap:6px;padding:2px 9px 2px 3px;border-radius:8px;background:#0d2435;color:#f6fafc;border:1px solid #b0dbeb99;box-shadow:0 2px 5px #000b;font:bold 17px/1 Arial,sans-serif}
+.army .n .nt,.army.far .n .nt{width:26px;height:26px}
+.army .nt .fr{stroke:none;fill:#2586be}
+.army[data-relation=enemy] .nt .fr{fill:#df5344}
+.army[data-relation=contact] .nt .fr{fill:#966925}
+.army.sel .n,.army.mine:hover .n{box-shadow:0 0 0 2px #8ce7ff,0 3px 12px #031522}
+.army.dry .n{border-color:#ffb447}
+.army.war .n{background:#832e27}
+.army .im i,.c i,.has i{filter:drop-shadow(0 3px 3px #0008) contrast(1.09)}
+@media(max-width:860px){
+  #sheet[data-mode=army]{width:calc(100vw - 20px);bottom:86px;padding:10px;gap:6px}
+  .orders{gap:4px}.orders button{font-size:14px}
+  #menu #mPick{max-height:39dvh}
+  #menu #mPick b{font-size:13px}
+  .unitHead i{width:46px}
+}
+/* Only the model and badge intercept taps over a city. */
+#armies .army{pointer-events:none}
+#armies .army .im{pointer-events:auto;width:86px;margin-inline:auto;touch-action:none}
+#armies .army .im i{pointer-events:none;margin-inline:-7px}
+#armies .army .n{pointer-events:auto;touch-action:none}
+#armies .army .n::after{content:"";position:absolute;inset:-6px 0}
+#sheet[data-mode=army]:not([hidden]){opacity:1;transform:none;transition:none}
+#hero .pic{background:radial-gradient(ellipse at 50% 35%,#7f909c66,transparent 72%),linear-gradient(#162c3b,#0d1d2b)}
+#hero .pic::before{content:"";position:absolute;inset:0;background-image:linear-gradient(#badcef12 1px,transparent 1px),linear-gradient(90deg,#badcef12 1px,transparent 1px);background-size:24px 24px}
+#hero:not([data-pane=plan]) #plan{opacity:0}
+#spin{filter:drop-shadow(0 10px 6px #0007) contrast(1.09)}
+#panes button{min-height:44px;font-size:14px;padding:4px}

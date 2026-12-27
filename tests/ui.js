@@ -13,29 +13,79 @@ const page = async (name, w = 1360, h = 800, more = {}) => {
 const join = async (p, side) => { await p.click('[data-to=world]'); await p.click('.wcard'); await p.click(`[data-side=${side}]`); await p.click('#go'); await p.waitForTimeout(500); };
 const run = (p, secs) => p.evaluate(s => { for (let i = 0; i < s * 20; i++) __g.W.tick(.05); }, secs);
 /* breaks a country: all its land and cities go to another side */
-const beat = (p, s, by) => p.evaluate(([s, by]) => { const W = __g.W; W.t = Math.max(W.t, 400); [...W.armies].filter(a => a.side === s).forEach(W.kill); W.Z.forEach(z => { if (z.o === s) z.o = by; }); W.P.forEach(q => { if (q.o === s) q.o = by; }); W.R[s].loss = 400; for (let i = 0; i < 80 && !W.peace && !W.won; i++) W.tick(.05); }, [s, by]);
+const beat = (p, s, by) => p.evaluate(([s, by]) => { const W = __g.W; W.declare(s, by); W.t = Math.max(W.t, 400); [...W.armies].filter(a => a.side === s).forEach(W.kill); W.Z.forEach(z => { if (z.o === s) z.o = by; }); W.P.forEach(q => { if (q.o === s) q.o = by; }); W.R[s].loss = 400; for (let i = 0; i < 80 && !W.peace && !W.won; i++) W.tick(.05); }, [s, by]);
 
 const TESTS = {
-  async countries() { for (const s of 'UEKJRCPIT') { const p = await page('country-' + s, 1100, 760); await join(p, s); await p.evaluate(() => { location.hash = 'tree'; }); await p.waitForTimeout(500); const [all, shut] = await p.$$eval('.nd', n => [n.length, n.filter(x => x.classList.contains('shut')).length]); ok(await p.evaluate('__g.me') === s && all > 100 && shut > 0 && shut < all, `${s}: tree shows ${all} units, ${shut} locked`); await p.context().close(); } },
+  async countries() { for (const s of [...'UEKJRCPIT','CA','EG','KP']) { const p = await page('country-' + s, 1100, 760); await join(p, s); await p.evaluate(() => { location.hash = 'tree'; }); await p.waitForTimeout(500); const [all, shut] = await p.$$eval('.nd', n => [n.length, n.filter(x => x.classList.contains('shut')).length]); ok(await p.evaluate('__g.me') === s && all > 100 && shut > 0 && shut < all, `${s}: tree shows ${all} units, ${shut} locked`); await p.context().close(); } },
+  async orders() {
+    const p = await page('orders'); await join(p, 'T');
+    await p.click('[data-s="0"]');
+    ok(await p.evaluate(() => {
+      const g = __g, w = g.W, c = w.P[w.at('Ankara')];
+      return w.armies.filter(w.vis).length === 1 && Math.abs(g.sx(c.x)-innerWidth/2)<1 && !w.save().wars.length;
+    }), 'starts over the capital at peace with foreign troops hidden');
+    await p.mouse.move(400,300); await p.mouse.down(); await p.mouse.move(478,330,{steps:5}); await p.waitForTimeout(100);
+    ok(await p.evaluate(() => {
+      const g = __g, a = g.W.armies.find(a => a.side === 'T'), box = document.querySelector('.army.mine').getBoundingClientRect();
+      return Math.abs(box.left + box.width/2 - g.sx(a.x)) < 1 && Math.abs(box.top + 46 * box.width/110 - g.sy(a.y)) < 1;
+    }), 'stack stays anchored during pan');
+    await p.mouse.up(); await p.evaluate(() => __g.look('Ankara',1.85));
+    await p.click('.army.mine'); await p.click('[data-order=route]');
+    await p.mouse.click(680,400); await p.mouse.click(640,400); await p.shot('route');
+    await p.click('[data-order=set]');
+    ok(await p.evaluate(() => __g.W.armies.find(a => a.side === 'T').path.length >= 2), 'sets a route through two waypoints');
+    await p.click('[data-act=stop]');
+    const xy = await p.evaluate(() => {
+      const g = __g, w = g.W, a = w.armies.find(a => a.side === 'T'), e = w.armies.find(a => a.side === 'P');
+      e.x = a.x + 100; e.y = a.y; w.lookNow();
+      return [g.sx(a.x),g.sy(a.y),g.sx(e.x),g.sy(e.y)];
+    });
+    const drag = async () => { await p.mouse.move(xy[0],xy[1]); await p.mouse.down(); await p.mouse.move(xy[2],xy[3],{steps:8}); await p.mouse.up(); };
+    await drag(); await p.waitForSelector('[data-cancel]'); await p.waitForTimeout(500); await p.shot('declare'); await p.click('[data-cancel]');
+    ok(await p.evaluate(() => !__g.W.save().wars.length && !__g.W.armies.find(a=>a.side==='T').path), 'cancel leaves both countries at peace');
+    const contact = await p.locator('.army[data-relation="contact"]:visible .n').first().boundingBox();
+    xy[2] = contact.x + contact.width/2; xy[3] = contact.y + contact.height/2;
+    await drag(); await p.click('[data-confirm]');
+    ok(await p.evaluate(() => foe('T','P') && !foe('T','R') && __g.W.armies.find(a=>a.side==='T').hunt.side === 'P'), 'confirmation attacks only the selected country');
+    await p.click('[data-close]');
+    await p.evaluate(() => { const g = __g, e = g.W.armies.find(a => a.side === 'P'); e.x = g.W.P[g.W.at('Ankara')].x - 32; });
+    await p.waitForTimeout(150); await p.mouse.click(680,400); await p.click('[data-construct]'); await p.shot('build');
+    await p.click('[data-add=armorworks]');
+    ok(await p.evaluate(() => {
+      const W=__g.W, i=W.at('Ankara'); W.R.T.m=1000;
+      // Move the test contact back out of the capital before advancing the production clock.
+      const e = W.armies.find(a=>a.side==='P'); Object.assign(e,{ x:W.P[W.at('Tehran')].x, y:W.P[W.at('Tehran')].y });
+      return W.P[i].b[0].k==='armorworks' && !W.buy('T',i,'t90s') && W.research('t90s','T');
+    }), 'construction and research are both required');
+    await run(p,30);
+    ok(await p.evaluate(() => { const w=__g.W, i=w.at('Ankara'); return !w.buy('T',i,'mxrifle') && w.buy('T',i,'t90s'); }), 'completed tank plant accepts researched tanks only');
+  },
   async phone() { const p = await page('phone', 390, 844); await p.shot('home'); await join(p, 'R'); for (const m of ['map', 'place', 'strike', 'air', 'cyber', 'eco', 'tree']) { await p.click(`#dock [data-go=${m}]`); await p.waitForTimeout(400); ok(await p.wide() <= 0, `${m} fits 390 px`); await p.shot(m); } },
   async tablet() { const p = await page('tablet', 768, 1024, { reducedMotion: 'reduce' }); await join(p, 'E'); for (const m of ['place', 'strike', 'air', 'cyber', 'eco', 'tree']) { await p.click(`#dock [data-go=${m}]`); await p.waitForTimeout(300); ok(await p.wide() <= 0, `${m} fits 768 px, reduced motion`); } },
   async saving() {
     const p = await page('saving', 390, 844), st = () => p.evaluate('JSON.stringify([__g.me, Math.floor(__g.W.t / 5), __g.W.Z.filter(z => z.o === __g.me).length])'); ok(!await p.$('[data-resume]'), 'no Continue on a first visit'); await join(p, 'E'); await run(p, 60);
     await p.reload(); await p.ready(); ok(await p.$('[data-resume]'), 'Continue is offered after a reload'); const a = await st(); await p.shot('continue'); await p.click('[data-resume]'); await p.waitForTimeout(500); ok(JSON.parse(a)[0] === 'E' && JSON.parse(a)[1] >= 12, 'the same war came back ' + a);
-    await p.evaluate(() => { __g.W.won = 'O'; }); await p.evaluate(() => { localStorage.setItem('iron-meridian-war', '{"v":6,"me":"C","z":"","a":[["x","C",1,1,[["nope"]]]]}'); }); await p.context().newPage().then(async q => { await q.goto(base); await q.waitForFunction('window.__ready'); ok(await q.evaluate('__g.W.armies.length') > 40, 'a damaged save starts clean'); });
+    await p.evaluate(() => { __g.W.won = 'O'; }); await p.evaluate(() => { localStorage.setItem('iron-meridian-war-v7', '{"v":7,"me":"C","z":"","a":[["x","C",1,1,[["nope"]]]]}'); }); await p.context().newPage().then(async q => { await q.goto(base); await q.waitForFunction('window.__ready'); ok(await q.evaluate('__g.W.armies.length') > 40, 'a damaged save starts clean'); });
   },
   async ending() {
-    const p = await page('ending'); await join(p, 'U'); let first = 1; for (const s of ['R', 'C', 'P', 'I']) { if (await p.evaluate('__g.W.won')) break; await beat(p, s, 'U'); if (await p.evaluate('__g.W.won')) break; await p.waitForSelector('#deal .opt', { timeout: 6000 }); if (first) await p.shot('peace'); await p.click(`[data-how=${first ? 'ally' : 'annex'}]`); first = 0; await p.waitForTimeout(400); }
+    const p = await page('ending'); await join(p, 'U');
+    // Simulate the endgame with four independent rivals remaining.
+    await p.evaluate(() => { for (const s of ALL) if (!['U','R','C','P','I'].includes(s)) __g.W.settle(s, 'annex', 'U'); });
+    let first = 1; for (const s of ['R', 'C', 'P', 'I']) { if (await p.evaluate('__g.W.won')) break; await beat(p, s, 'U'); if (await p.evaluate('__g.W.won')) break; await p.waitForSelector('#deal .opt', { timeout: 6000 }); if (first) await p.shot('peace'); await p.click(`[data-how=${first ? 'ally' : 'annex'}]`); first = 0; await p.waitForTimeout(400); }
     await p.waitForSelector('[data-new]', { timeout: 6000 }); ok(/won/.test(await p.textContent('#deal h2')), 'beating everyone wins the war'); await p.shot('won'); await p.click('[data-new]'); await p.waitForTimeout(500); ok(await p.evaluate('__g.acc().won') === 1, 'the account counts the win'); await join(p, 'J'); ok(await p.evaluate('__g.W.t') < 5, 'a second war starts fresh');
     const q = await page('ending-lost', 1100, 760); await join(q, 'I'); await beat(q, 'I', 'E'); await q.waitForSelector('[data-new]', { timeout: 6000 }); ok(/lost/.test(await q.textContent('#deal h2')), 'losing your country loses the war');
   },
   async air() {
-    const p = await page('air'); await join(p, 'U'); await p.evaluate(() => { const W = __g.W, R = W.R.U; R.m = R.o = R.c = 5000; const L = W.P[W.at('Washington')].b; L[L.findIndex(b => !['air', 'arms'].includes(b.k))] = { k: 'space', hp: 70, made: 1, n: 0 }; W.eco('U'); });
+    const p = await page('air'); await join(p, 'U'); await p.evaluate(() => { const W = __g.W, R = W.R.U; R.m = R.o = R.c = 5000; const seoul = W.P[W.at('Seoul')]; seoul.o = 'U'; W.declare('U','C');
+      const live = k => ({ k, hp:70, made:1, n:0 });
+      W.P[W.at('Washington')].b.push(live('space'));
+      seoul.b.push({ ...live('air'), w:{ f35:4 }, r:[] },live('airworks'));
+      W.P[W.at('Qingdao')].b.push(live('arms')); R.done.add('f22'); W.eco('U'); });
     await p.click('#dock [data-go=air]'); await p.waitForTimeout(600); await p.click('[data-orbit]'); ok(await p.evaluate('__g.W.R.U.sats.length') === 1, 'a satellite launches');
     await p.evaluate(() => { const W = __g.W, f = W.fields('U').find(f => W.P[f.p].n === 'Seoul'); document.querySelector(`[data-af="${f.p},${W.P[f.p].b.indexOf(f.b)}"]`).click(); }); await p.waitForTimeout(1300);
-    const t = await p.evaluate(() => { const g = __g, W = g.W, F = W.fields('U').find(f => W.P[f.p].n === 'Seoul'); let best = null, d = 1e9; g.P.forEach((q, i) => { if (['C', 'R'].includes(q.o)) q.b.forEach((_, j) => { const [x, y] = W.bpos(i, j), e = Math.hypot(x - F.x, y - F.y); if (e < d && W.inRange(F, 'f35', x, y)) { d = e; best = [i, j]; } }); }); if (!best) return null; g.look(g.P[best[0]].n, 1.3); const [x, y] = W.bpos(...best); return [g.sx(x), g.sy(y)]; });
+    const t = await p.evaluate(() => { const g = __g, W = g.W, F = W.fields('U').find(f => W.P[f.p].n === 'Seoul'); let best = null, d = 1e9; g.P.forEach((q, i) => { if (q.o === 'C') q.b.forEach((_, j) => { const [x, y] = W.bpos(i, j), e = Math.hypot(x - F.x, y - F.y); if (e < d && W.inRange(F, 'f35', x, y)) { d = e; best = [i, j]; } }); }); if (!best) return null; g.look(g.P[best[0]].n, 1.3); const [x, y] = W.bpos(...best); return [g.sx(x), g.sy(y)]; });
     ok(t, 'an enemy building is in range'); if (t) { await p.mouse.click(...t); await p.waitForTimeout(600); ok(await p.evaluate("__g.W.air.some(f => f.s === 'U' && f.k === 'strike')"), 'tapping it sends a strike'); await p.waitForTimeout(1200); await p.shot('strike'); }
-    for (const m of ['cap', 'supply', 'move']) await p.click(`[data-am=${m}]`); await p.click('#dock [data-go=place]'); await p.click('#sheet [data-buy=f22]'); await p.click('[data-tab=plants]'); await p.waitForTimeout(400); await p.click('[data-net]'); ok(await p.evaluate("__g.P.some(p => p.o === 'U' && p.nt > 0)"), 'nets can be bought'); await p.shot('plants');
+    for (const m of ['cap', 'supply', 'move']) await p.click(`[data-am=${m}]`); await p.click('#dock [data-go=place]'); await p.click('[data-place="' + await p.evaluate("__g.W.at('Seoul')") + '"]'); await p.click('#sheet [data-buy=f22]'); await p.click('[data-tab=plants]'); await p.waitForTimeout(400); await p.click('[data-net]'); ok(await p.evaluate("__g.P.some(p => p.o === 'U' && p.nt > 0)"), 'nets can be bought'); await p.shot('plants');
   }
 };
 (async () => {
