@@ -318,7 +318,9 @@
   };
 
   function open(go) { resetOrder(); strikeSource = null; sel = null; plan.T = null; mode = go; if (go === 'strike') plan.ring = Object.keys(W.R[me].stock).filter(i => W.R[me].stock[i]).sort((a, b) => UNIT[b].s.km - UNIT[a].s.km)[0] || null; dirty = true; box._h = null; sheet(); };
+  let provinceTab = "Air", provinceItem = "";
   function openPlace(i, full) {
+    provinceTab = "Air"; provinceItem = "";
     $('.first')?.remove();
     resetOrder();
     if (full !== undefined) wide = full;
@@ -330,54 +332,63 @@
     sheet();
   }
   function placeH() {
-    const i = place, p = P[i], mine = p.o === me, R = W.R[me], e = R.e, L = W.lines(i); if (p.o === 'N') return null; const area = p.z.filter(z => Z[z].o === p.o).length, head = `<div class="sh"><span class="pip">${pip(p.o)}</span><div><h3>${esc(p.n)}${p.t === 'city' ? ' · City' : ' · Province'}</h3><p>${mine ? Math.floor(p.metal || 0) + ' metal on site · ' : ''}${SIDE[p.o].name}, ${area} of ${p.z.length} zones held${RICH.o.includes(p.n) ? ', oil region' : ''}${RICH.c.includes(p.n) ? ', chip region' : ''}</p></div>${mine ? `<button data-wide>${wide ? 'Show map' : 'Expand'}</button>` : ''}${X}</div>`;
+    const i = place, p = P[i], mine = p.o === me, R = W.R[me], e = R.e, L = W.lines(i); if (p.o === 'N') return null; const area = p.z.filter(z => Z[z].o === p.o).length, report = `${mine ? Math.floor(p.metal || 0) + ' metal on site · ' : ''}${SIDE[p.o].name}, ${area}/${p.z.length} zones held${RICH.o.includes(p.n) ? ' · Oil region' : ''}${RICH.c.includes(p.n) ? ' · Chip region' : ''}`;
+    const head = `<div class="sh districtHead"><span class="pip">${pip(p.o)}</span><div><h3>${esc(p.n)}</h3><p>${mine ? (p.t === 'city' ? 'City' : 'Province') + ' · ' + (W.slots(i)-p.b.length) + ' free plots' : report}</p></div>${mine ? `<button data-wide aria-label="${wide ? 'Collapse panel' : 'Expand panel'}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="${wide ? 'M20 4l-7 7m0-6v6h6M4 20l7-7m0 6v-6H5' : 'M13 4h7v7m0-7l-7 7M11 20H4v-7m0 7l7-7'}"/></svg></button>` : ''}${X}</div>`;
     const plant = (b, j) => { const B = BUILD[b.k], off = b.made >= 1 && !W.live(b), dark = W.live(b) && B.draw && mine && e.power < .99; return `<div class="l ${off ? 'off' : ''}"><i ${img(b.k)}></i><div><b>${B.name}${GROUP[b.k] === 'arms' ? ' · Level '+W.level(b) : ''}</b><span class="${off || dark ? 'warn' : ''}">${b.made < 1 ? 'Under construction' : off ? 'Hit. Repairing' : dark ? 'Short of power' : B.power ? `Makes ${B.power} GW${B.burn ? `, burns ${B.burn} oil a day` : ''}` : b.k === 'air' ? (mine ? `${Object.values(b.w || {}).reduce((a, n) => a + n, 0)} ready, ${W.held(b)} of ${W.ROOM} places used` : 'Aircraft are based here') : b.k === 'radar' ? 'Watching the sky' : b.k === 'space' ? `${W.R[p.o].sats.length} satellites in orbit` : b.k === 'base' ? `${Math.floor(b.n + .001)} of 4 launchers ready` : b.k === 'shield' ? `${Math.floor(b.n)} of 6 interceptors ready` : B.make ? `Makes ${Object.entries(B.make).map(([k, v]) => v * (RICH[k].includes(p.n) ? 2 : 1) + ' ' + NM[k]).join()} a day` : `Uses ${B.draw} GW`}</span></div>${mine && (b.k === 'air' || b.k === 'space') && b.made >= 1 ? `<button data-field="${j}">Open</button>` : ''}${mine && GROUP[b.k] === 'arms' && W.live(b) && W.level(b) < 3 ? `<button data-upgrade="${j}" ${b.up || !W.can(me,W.upgradeCost(b)) ? 'disabled' : ''}>${b.up ? 'Upgrading' : 'Upgrade · ' + W.upgradeCost(b).m + ' funds'}</button>` : ''}${mine && b.k === 'base' && W.live(b) ? `<button data-launchers="${j}">Missile command</button>` : ''}${mine ? `<button data-scrap="${j}" class="x" aria-label="Remove ${B.name}"><svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg></button>` : foe(p.o, me) ? `<button data-hit="${j}">Strike</button>` : ''}${b.made < 1 ? `<u data-mk="${j}"></u>` : ''}</div>`; };
     if (!mine) return head + `<div class="sb">${foe(p.o,me) ? `<button class="main" data-province-strike="${i}">Plan province strike</button>` : ''}${p.b.map(plant).join('') || '<p class="note">Nothing built here.</p>'}<p class="note">${foe(p.o, me) ? `March an army to the ${p.t === 'city' ? 'city' : 'town'} to take it, factories included.` : pal(p.o, me) ? 'Allied land.' : 'At peace. Military positions are hidden until detected.'}</p>${!pal(p.o,me) && !foe(p.o,me) ? `<button data-declare="${p.o}">Declare war</button>` : ''}</div>`;
     const cities = W.cities(me), row = `<div class="row" aria-label="Your cities">${cities.map(c => `<button data-place="${c}" class="${c === i ? 'on' : ''}">${esc(name(c))}<small>${P[c].q.length ? P[c].q.length + ' in line' : 'Idle'}</small></button>`).join('')}</div>`, now_ = p.q[0], line = `<div class="line ${now_ ? '' : 'idle'}"><div class="job">${now_ ? `<i class="ghost" style="--m:${Sprites.css(now_)}"></i><i class="done" style="background-image:${Sprites.css(now_)}"></i>` : ''}</div><div class="jobt"><b>${now_ ? esc(UNIT[now_].name) : 'The line is empty'}</b><span>${now_ ? (winged(UNIT[now_]) && p.qt >= 1 ? 'Waiting for an open airport slot' : 'In production') : 'Pick a unit below to start building'}</span></div><div class="q">${p.q.map((id, j) => `<button data-undo="${j}" aria-label="Cancel ${esc(UNIT[id].name)}" title="Tap to cancel" style="background-image:${Sprites.css(id)}"></button>`).join('')}</div></div>`;
     const card = (u, sub) => { const k = W.cost(u), need = !R.done.has(u.id) ? 'Research in the Tree' : !W.lines(i,u) ? BUILD[W.factory(u)].name + ' · level ' + W.tech(u) : !testMode && p.metal < W.metalCost(u) ? W.metalCost(u) + ' metal delivered here' : winged(u) && !W.localAirfield(i) ? 'Working airport in this province' : '';
-      return `<button ${need ? 'disabled' : ''} class="c ${W.can(me, k) ? '' : 'poor'}" data-buy="${u.id}"><i ${img(u.id)}></i><div><b>${esc(u.name)}</b><span>${need ? "Needs " + need : sub}</span>${cost(k)}</div></button>`; };
+      return `<button ${need ? 'disabled' : ''} class="c ${W.can(me, k) ? '' : 'poor'}" data-buy="${u.id}"><i ${img(u.id)}></i><div><b>Produce ${esc(u.name)}</b><span>${need ? "Needs " + need : sub}</span>${cost(k)}</div></button>`; };
     const special = Object.values(SPECIAL).filter(u=>(!winged(u) || !R.done.has(u.id)) && p.b.some(b=>b.k===W.factory(u)));
     const specialist = special.length ? `<h4>Reconnaissance and naval production</h4><div class="g2">${special.map(u => R.done.has(u.id) ? card(u,u.role) : `<button class="c" data-special="${u.id}" ${R.work ? 'disabled' : ''}><i ${img(u.id)}></i><div><b>Research ${esc(u.name)}</b><span>${esc(u.role)} · Requires level ${W.tech(u)}</span>${cost(W.fee(u))}</div></button>`).join('')}</div>` : '';
     const free = W.slots(i) - p.b.length;
     const powerMargin = free ? W.powerAfter(me,'farm') : 0;
     const building = k => {
       const B = BUILD[k], duration = W.buildSeconds(k,me);
-      return `<button class="c" data-add="${k}" ${!free || !W.can(me,B.cost) ? 'disabled' : ''}><i ${img(k)}></i><div><b>${B.name}</b><span>${duration ? duration+' s' : 'Instant'}${B.draw ? ' · '+B.draw+' GW' : ''}${B.draw && powerMargin<B.draw ? ' · Power shortfall' : ''}</span>${cost(B.cost)}</div></button>`;
+      return `<button class="c" data-add="${k}" ${!free || !W.can(me,B.cost) ? 'disabled' : ''}><i ${img(k)}></i><div><b>Build ${B.name}</b><span>${duration ? duration+' s' : 'Instant'}${B.draw ? ' · '+B.draw+' GW' : ''}${B.draw && powerMargin<B.draw ? ' · Power shortfall' : ''}</span>${cost(B.cost)}</div></button>`;
     };
     const catalog = Object.values(UNIT);
     const researched = catalog.filter(u => R.done.has(u.id));
     const aircraft = researched.filter(winged);
     const introduction = catalog.find(u => u.c === 'ftr' && slot(me,u.id) && !slot(me,u.id).prev);
     const planes = aircraft.length ? aircraft : introduction ? [introduction] : [];
-    const groups = [
-      ['Resources and power',['farm','steel','hub','oil','fab','solar','gas','nuclear']],
-      ['Troops and production',['arms','armorworks','missileworks','dockyard']],
-      ['Operations and defence',['base','shield','radar','data','space']]
-    ];
-    return head + row + `<div class="sb">
-      <div class="province-overview">
-        <section><h4>Aviation construction · ${free} plots free</h4><div class="province-builds">${['airworks','air'].map(building).join('')}</div></section>
-        <section><h4>Aircraft production</h4><div class="province-builds">${planes.map(u=>card(u,CLASS[u.c].name)).join('')}</div></section>
-      </div>
+    const groups = {
+      Air: ['airworks','air', ...planes.map(u=>u.id)],
+      Industry: ['farm','steel','hub','oil','fab','solar','gas','nuclear'],
+      Forces: ['arms','armorworks','missileworks', ...(W.port(i) ? ['dockyard'] : []), ...(L ? researched.filter(u=>!winged(u) && !u.naval).map(u=>u.id) : [])],
+      Defence: ['base','shield','radar','data','space'],
+      Report: []
+    };
+    const tabs = Object.keys(groups).map(t=>`<button data-province-tab="${t}" aria-pressed="${provinceTab===t}">${t}</button>`).join('');
+    const choices = groups[provinceTab].map(id=>{
+      const label = BUILD[id]?.name || UNIT[id].name;
+      const shortName = winged(UNIT[id] || {}) ? label.split(' ')[0] : label;
+      return `<button class="assetTile" data-inspect="${id}" aria-label="${esc(label)}" aria-pressed="${provinceItem===id}"><i ${img(id)}></i><b>${esc(shortName)}</b></button>`;
+    }).join('');
+    const detail = groups[provinceTab].includes(provinceItem) ? BUILD[provinceItem] ? building(provinceItem) : card(UNIT[provinceItem],CLASS[UNIT[provinceItem].c].name) : '';
+    return head + `<nav class="districtTabs" aria-label="Province orders">${tabs}</nav><div class="sb districtBody">
       ${now_ ? line : ''}
-      ${L && e.power < .99 ? `<p class="note warn">Factories run at ${Math.round(e.pw.arms * 100)}% with the current power supply.</p>` : ''}
-      ${free ? groups.map(([label,ids])=>`<section class="buildGroup"><h4>${label}</h4><div class="g2">${ids.filter(k=>k!=='dockyard'||W.port(i)).map(building).join('')}</div></section>`).join('') : '<p class="note">All plots are in use.</p>'}
-      ${L ? `<h4>Other units</h4><div class="g2">${researched.filter(u=>!winged(u) && !u.naval).map(u=>card(u,CLASS[u.c].name)).join('')}</div>` : ''}
-      ${specialist}
+      ${choices ? `<div class="assetGrid">${choices}</div>` : ''}
+      ${detail ? `<div class="assetDetail">${detail}</div>` : ''}
+      ${provinceTab === 'Forces' ? specialist : ''}
+      ${provinceTab === 'Defence' ? `
       <div class="l netl ${p.nt >= 1 ? 'on' : ''}"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path class="ln" d="M3 8a9 9 0 0 1 18 0M3 8v12M21 8v12M3 12h18M3 16h18M7.500 4v16M12 2.500V20M16.500 4v16"/></svg><div><b>Anti-drone nets</b><span>${p.nt >= 1 ? 'Up. 9 in 10 drones miss trucks here' : p.nt > 0 ? `Going up, ${Math.round(p.nt * 100)}%` : 'Cover the roads so FPV drones miss trucks and new planes'}</span></div>${p.nt > 0 ? '' : `<button data-net ${W.can(me, W.netCost) ? '' : 'disabled'}>${cost(W.netCost)}</button>`}</div>
-      ${p.b.length ? `<h4>Standing here</h4><div class="own">${p.b.map(plant).join('')}</div>` : ''}
+      ` : ''}
+      ${provinceTab === 'Report' ? `<p>${report}</p>${row}${L && e.power < .99 ? `<p class="warn">Factories at ${Math.round(e.pw.arms * 100)}% power.</p>` : ''}
+      ${p.b.length ? `<h4>Standing here</h4><div class="own">${p.b.map(plant).join('')}</div>` : ''}` : ''}
     </div>`;
 
   }
+  let rosterArmy = null;
   function armyH() {
     const a = sel; if (!a || a.dead) return null; const mine = a.side === me, z = W.zone(a.x, a.y), left = a.path && Math.round(W.eta(a, [[a.x, a.y], ...a.path]));
     if (!mine && !W.vis(a)) return null;
     const info = a.rout > 0 ? 'Falling back' : a.dry > 3 ? 'Low supply' : a.path ? travelTime(left) + ' left' : 'Standing by';
     const orders = command === 'route' ? `<button data-order="set" ${stops.length ? '' : 'disabled'}>Set route (${stops.length})</button><button data-order="undo">Undo</button><button data-order="move">Cancel</button>` :
       `<button data-order="move" aria-pressed="${command === 'move'}">Move</button><button data-order="attack" aria-pressed="${command === 'attack'}">Attack</button><button data-order="route">Route</button><button data-act="split">Split</button><button data-act="stop" ${a.path && !a.rout ? '' : 'disabled'}>Stop</button>`;
-    return `<div class="unitHead"><i ${img(lead(a))}></i><div><b>${esc(a.name)} · ${W.size(a)}</b><small>${mine ? info : SIDE[a.side].name} · ${a.units.map(([id,n]) => n + ' × ' + esc(UNIT[id].name)).join(', ')}</small></div>${X}</div>
-      <div class="orders">${mine ? orders + (W.mobileLauncher(a) ? `<button data-act="missiles" ${a.path || a.fight || a.deployAt > W.t ? "disabled" : ""}>Missiles</button>` : "") : foe(a.side, me) ? '<button data-act="aim">Plan a strike</button>' : `<button data-declare="${a.side}">Declare war</button>`}</div>
-      ${mine ? `<small>${command === 'route' ? 'Tap waypoints in order, then set the route.' : command === 'attack' ? 'Choose a detected army or foreign territory.' : 'Tap the map or drag your stack to move.'}</small>` : ''}`;
+    return `<div class="unitHead"><i ${img(lead(a))}></i><div><b>${esc(a.name)} · ${W.size(a)}</b><small>${mine ? info : SIDE[a.side].name}</small></div><button data-roster aria-expanded="${rosterArmy===a}">Roster</button>${X}</div>
+      ${rosterArmy===a ? `<p class="rosterList">${a.units.map(([id,n]) => n + ' × ' + esc(UNIT[id].name)).join(' · ')}</p>` : ''}<div class="orders">${mine ? orders + (W.mobileLauncher(a) ? `<button data-act="missiles" ${a.path || a.fight || a.deployAt > W.t ? "disabled" : ""}>Missiles</button>` : "") : foe(a.side, me) ? '<button data-act="aim">Plan a strike</button>' : `<button data-declare="${a.side}">Declare war</button>`}</div>
+      ${mine ? `<small>${command === 'route' ? 'Tap waypoints in order, then set the route.' : command === 'attack' ? 'Choose a detected army or foreign territory.' : ''}</small>` : ''}`;
   }
 
   /* ---------- strike planner */
@@ -548,6 +559,9 @@
       else flightOrder=d.flightOrder;
       return sheet();
     }
+    if ('roster' in d) { rosterArmy = rosterArmy===sel ? null : sel; return sheet(); }
+    if (d.provinceTab) { provinceTab = d.provinceTab; provinceItem = ''; return sheet(); }
+    if (d.inspect) { provinceItem = provinceItem === d.inspect ? '' : d.inspect; sheet(); box.querySelector('.assetDetail')?.scrollIntoView({block:'nearest'}); return; }
     if (d.declare) return askWar([d.declare], () => sheet());
 
     if ('close' in d) return shut(); if ('wide' in d) { wide = !wide; dirty = true; return sheet(); } if (d.place) return openPlace(+d.place); if (d.res) res = d.res; if ('first' in d) { W.R[me].first = d.first || null; W.eco(me); } if (d.trade && W.trade(me, d.trade, !!d.sell)) toast(`${d.sell ? 'Sold' : 'Bought'} ${MARKET[d.trade][1]} ${NM[d.trade]}.`, 'good', 1800); if (d.quick) { const i = W.site(me, d.quick); if (i >= 0) W.build(me, i, d.quick) ? toast(`${BUILD[d.quick].name} started in ${name(i)}.`, 'good') : short(BUILD[d.quick].cost); dirty = true; } if (d.see) { const p = P[d.see]; const s1 = Math.max(view.s, 1.3); fly(p.x + (vw > 860 ? 190 / s1 : 0), p.y + (vw > 860 ? 0 : vh * .25 / s1), s1); if (d.far) return shut(); return openPlace(+d.see, false); }
@@ -733,8 +747,8 @@
   function menuOpen(at) {
     if (at) step = at; menu.hidden = false; menu.dataset.step = step; $('#toast').innerHTML = ''; const l = level(acc.xp), a = need(l - 1), b = need(l), q = (acc.xp - a) / (b - a), day = Math.floor((9 + W.t * 24 / DAY) / 24) + 1, box_ = $('#mBar'), back = t => `<button class="x bk" data-to="${t}" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>`; let h = '';
     if (step === 'home') h = `<div class="acc"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="v" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${Math.max(1, q * 100).toFixed(1)} 200" transform="rotate(-90 50 50)"/></svg><div class="lv"><small>Level</small><b>${l}</b></div><div class="who"><b>${rank(l)}</b><span>${num(b - acc.xp)} points to level ${l + 1}</span></div><dl><div><dt>Wars won</dt><dd>${acc.won}</dd></div><div><dt>Battles won</dt><dd>${acc.fight}</dd></div><div><dt>Places taken</dt><dd>${acc.city}</dd></div><div><dt>Aircraft downed</dt><dd>${acc.down}</dd></div></dl></div><div class="go">${live && !W.won ? `<button class="main" data-resume>Continue as ${SIDE[me].name}, day ${day}</button><button data-to="world">Join new game</button>` : '<button class="main" data-to="world">Join new game</button>'}<button data-help>How to play</button></div>`;
-    if (step === 'world') h = `${back('home')}<button class="wcard" data-to="land"><i></i><span class="wn">WW3</span><span class="wt">${ALL.length} countries start at peace with six infantry squads each. At 1×, armies cover about 1,600 km per hour on friendly open ground. Play against computer generals.</span><span class="main">Join</span></button>`;
-    if (step === 'land') { const k = LAND[cho].k; h = `<div class="pick_"><div class="ph">${back('world')}<h2>Pick your country</h2></div>${countryPicker()}</div><div class="ben"><div class="bh">${mark_(k)}<div><b>${SIDE[cho].name}</b><span>${start0[cho]}</span></div></div>${perks(k)}<div class="has">${KIN[k].flatMap(r => r.map(x => x[x.length - 1])).filter(id => /ftr|tank|msl|bmb/.test(UNIT[id]?.c)).slice(0, 6).map(id => `<span><i ${img(id)}></i>${esc(UNIT[id].name)}</span>`).join('')}</div><button id="go" class="main">Lead ${the(cho)}</button></div>`; }
+    if (step === 'world') h = `${back('home')}<button class="wcard" data-to="land"><i></i><span class="wn">WW3</span><span class="wt">${ALL.length} countries · Single player · Peacetime start</span><span class="main">Join</span></button>`;
+    if (step === 'land') { const k = LAND[cho].k; h = `<div class="pick_"><div class="ph">${back('world')}<h2>Pick your country</h2></div>${countryPicker()}</div><div class="ben"><div class="bh">${mark_(k)}<div><b>${SIDE[cho].name}</b><span>${start0[cho]}</span></div></div><details class="countryIntel"><summary>Forces &amp; perks</summary>${perks(k)}<div class="has">${KIN[k].flatMap(r => r.map(x => x[x.length - 1])).filter(id => /ftr|tank|msl|bmb/.test(UNIT[id]?.c)).slice(0, 6).map(id => `<span><i ${img(id)}></i>${esc(UNIT[id].name)}</span>`).join('')}</div></details><button id="go" class="main">Lead ${the(cho)}</button></div>`; }
     menu.classList.toggle('testMode',testMode); put(box_, h); backdrop();
   }
   menu.onclick = e => { const country = e.target.closest('[data-country]')?.dataset.country; if (country) { cho=country; menuOpen(); return; } const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.to) { if (d.to === 'land') cho = me; return menuOpen(d.to); } if (d.side) { cho = d.side; menuOpen(); if (vw <= 860) $('#go').scrollIntoView({block:'nearest'}); return; } const out = () => { menu.hidden = true; }; if ('help' in d) { out(); location.hash = 'fights'; return; } if ('resume' in d) return out(); if (b.id !== 'go') return; out(); const again = live || W.t > 0 || acted; speed = 1; pending = 0; $$('#clock button').forEach(q => q.classList.toggle('on', q.dataset.s === '1')); me = cho; cur = firstU(); arm = -1; acc.wars++; keep(); if (again) fresh(); else { seat(); look(HOME[me], vw < 860 ? 1.55 : 1.85); } acted = false; live = true; bank(); hint(); };

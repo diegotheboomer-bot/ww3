@@ -50,7 +50,7 @@ const TESTS = {
     await p.click('[data-close]');
     await p.evaluate(() => { const g = __g, e = g.W.armies.find(a => a.side === 'P'); e.x = g.W.P[g.W.at('Ankara')].x - 32; });
     await p.waitForTimeout(150); await p.mouse.click(680,400); await p.shot('build');
-    await p.click('[data-add=armorworks]');
+    await p.click('[data-province-tab=Forces]'); await p.click('[data-inspect=armorworks]'); await p.click('[data-add=armorworks]');
     ok(await p.evaluate(() => {
       const W=__g.W, i=W.at('Ankara'); W.R.T.m=1000; W.P[i].metal=30;
       // Move the test contact back out of the capital before advancing the production clock.
@@ -98,9 +98,9 @@ const TESTS = {
     await p.click('[data-s="0"]');
     const before=await canvasState();
     await p.mouse.click(680,400);
-    await p.locator('[data-add=airworks]').waitFor({state:'visible'});
-    ok(await p.locator('[data-buy=f22]').isEnabled(),'factory and aircraft orders appear immediately in the province panel');
-    await p.shot('construction');
+    await p.locator('[data-inspect=airworks]').waitFor({state:'visible'});
+    await p.click('[data-inspect=f22]'); ok(await p.locator('[data-buy=f22]').isEnabled(),'factory and aircraft orders appear immediately in the province panel');
+    await p.shot('construction'); await p.click('[data-inspect=f22]'); await p.setViewportSize({width:390,height:844}); await p.shot('phone-province'); ok(await p.wide()===0,'province fits phone'); await p.setViewportSize({width:1360,height:800});
     ok(await canvasState()!==before,'selecting the province redraws the highlighted map');
     await p.click('#who'); await p.click('[data-to=world]'); await p.click('.wcard'); await p.locator('.classGuide summary').click(); await p.shot('countries');
   },
@@ -130,7 +130,7 @@ const TESTS = {
     // The flight panel closes on its own if the aircraft have already landed.
     await p.keyboard.press('Escape');
     await p.locator('#sheet').waitFor({state:'hidden'});
-    const city = await p.evaluate(() => { __g.look('Seoul',1.85); const q=__g.P[__g.W.at('Seoul')]; return [__g.sx(q.x),__g.sy(q.y)]; }); await p.waitForTimeout(300); await p.mouse.click(...city); await p.click('#sheet [data-buy=f22]'); await p.waitForTimeout(400); await p.click('[data-net]'); ok(await p.evaluate("__g.P.some(p => p.o === 'U' && p.nt > 0)"), 'nets can be bought'); await p.shot('plants');
+    const city = await p.evaluate(() => { __g.look('Seoul',1.85); const q=__g.P[__g.W.at('Seoul')]; return [__g.sx(q.x),__g.sy(q.y)]; }); await p.waitForTimeout(300); await p.mouse.click(...city); await p.click('[data-inspect=f22]'); await p.click('#sheet [data-buy=f22]'); await p.waitForTimeout(400); await p.click('[data-province-tab=Defence]'); await p.click('[data-net]'); ok(await p.evaluate("__g.P.some(p => p.o === 'U' && p.nt > 0)"), 'nets can be bought'); await p.shot('plants');
   }
 };
 (async () => {
