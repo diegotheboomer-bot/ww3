@@ -31,7 +31,7 @@ const TESTS = {
   async troops() {
     const p = await page('troops', 1360, 800); await join(p, 'U'); await p.click('#dock [data-go=troops]'); await p.waitForTimeout(400);
     const n = await p.locator('.tr').count(); ok(n === await p.evaluate("__g.W.armies.filter(a => a.side === __g.me).length") && n > 0, `troops list shows all ${n} armies`);
-    await p.locator('.tr').first().click(); await p.waitForTimeout(500); ok(await p.locator('#sheet .stats').isVisible(), 'tapping a troop opens its panel');
+    await p.locator('.tr').first().click(); await p.waitForTimeout(500); ok(await p.locator('#sheet .abar').isVisible(), 'tapping a troop opens its panel');
     const r = await p.evaluate(() => { const g = __g, W = g.W, L = W.armies.filter(a => a.side === g.me); const [a, b] = L; if (!b) return 'one army'; W.attach(b, a); const n = (W.eta(b, [[b.x, b.y], ...b.path]) + 30) * 20; for (let i = 0; i < n && !b.dead; i++) W.tick(.05); return b.dead && !a.dead ? 'merged' : 'not merged'; });
     ok(r === 'merged' || r === 'one army', 'attach marches and merges: ' + r); await p.shot('panel');
   },
@@ -51,7 +51,7 @@ const TESTS = {
     await p.mouse.up(); await p.evaluate(() => __g.look('Ankara',1.85));
     await p.locator('.army.mine').first().press('Enter');
     await p.setViewportSize({width:390,height:844}); await p.shot('phone-unit');
-    ok(await p.locator('#sheet .uc').first().isVisible(),'unit cards with health show on phone');
+    ok(await p.locator('#sheet .sk').first().isVisible(),'unit cards with health show on phone');
     await p.setViewportSize({width:1360,height:800});
     await p.click('[data-order=route]');
     await p.mouse.click(680,330); await p.mouse.click(640,330); await p.shot('route');
@@ -63,12 +63,12 @@ const TESTS = {
       e.x = a.x + 100; e.y = a.y; w.lookNow();
       return [g.sx(a.x),g.sy(a.y),g.sx(e.x),g.sy(e.y)];
     });
-    const drag = async () => { if (!await p.locator('[data-order=move]').isVisible()) await p.mouse.click(xy[0],xy[1]); await p.click('[data-order=move]'); await p.mouse.click(xy[2],xy[3]); };
+    const drag = async () => { for (let i = 0; i < 2 && !await p.locator('[data-order=move]').isVisible(); i++) { await p.mouse.click(xy[0],xy[1]); await p.waitForTimeout(150); } await p.click('[data-order=move]'); await p.mouse.click(xy[2],xy[3]); };
     await drag(); await p.waitForSelector('[data-cancel]'); await p.waitForTimeout(500); await p.shot('declare'); await p.click('[data-cancel]');
     ok(await p.evaluate(() => !__g.W.save().wars.length && !__g.W.armies.find(a=>a.side==='T').path), 'cancel leaves both countries at peace');
     const contact = await p.locator('.army[data-relation="contact"]:visible .n').first().boundingBox();
     xy[2] = contact.x + contact.width/2; xy[3] = contact.y + contact.height/2;
-    if (!await p.locator('[data-order=move]').isVisible()) await p.mouse.click(xy[0],xy[1]); await p.click('[data-order=move]'); { const t = p.locator('.army[data-relation="contact"]:visible .n').first(); await t.dispatchEvent('pointerdown',{button:0}); await t.dispatchEvent('pointerup',{button:0}); } await p.click('[data-confirm]');
+    for (let i = 0; i < 2 && !await p.locator('[data-order=move]').isVisible(); i++) { await p.mouse.click(xy[0],xy[1]); await p.waitForTimeout(150); } await p.click('[data-order=move]'); { const t = p.locator('.army[data-relation="contact"]:visible .n').first(); await t.dispatchEvent('pointerdown',{button:0}); await t.dispatchEvent('pointerup',{button:0}); } await p.click('[data-confirm]');
     ok(await p.evaluate(() => foe('T','P') && !foe('T','R') && __g.W.armies.find(a=>a.side==='T').hunt.side === 'P'), 'confirmation attacks only the selected country');
     await p.click('[data-close]');
     await p.evaluate(() => { const g = __g, e = g.W.armies.find(a => a.side === 'P'); e.x = g.W.P[g.W.at('Ankara')].x - 32; });
