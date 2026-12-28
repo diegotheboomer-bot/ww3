@@ -30,7 +30,11 @@ const TESTS = {
       return Math.abs(box.left + box.width/2 - g.sx(a.x)) < 1 && Math.abs(box.top + 17 * box.width/110 - g.sy(a.y)) < 1;
     }), 'stack stays anchored during pan');
     await p.mouse.up(); await p.evaluate(() => __g.look('Ankara',1.85));
-    await p.locator('.army.mine').first().press('Enter'); await p.click('[data-order=route]');
+    await p.locator('.army.mine').first().press('Enter');
+    await p.setViewportSize({width:390,height:844}); await p.shot('phone-unit');
+    await p.click('[data-roster]'); ok(await p.locator('.rosterList').isVisible(),'unit header opens roster on phone');
+    await p.click('[data-roster]'); await p.setViewportSize({width:1360,height:800});
+    await p.click('[data-order=route]');
     await p.mouse.click(680,400); await p.mouse.click(640,400); await p.shot('route');
     await p.click('[data-order=set]');
     ok(await p.evaluate(() => __g.W.armies.find(a => a.side === 'T').path.length >= 2), 'sets a route through two waypoints');

@@ -183,3 +183,21 @@ header .pill,#dock{border-radius:8px;background:linear-gradient(170deg,#343c37f7
 .countryIntel summary{cursor:pointer;min-height:44px;display:list-item;align-content:center;color:#ddc898}
 .unitHead [data-roster]{min-height:44px;padding-inline:12px}
 .rosterList{color:#d2d7cd}
+#sheet[data-mode=army]{width:min(470px,calc(100vw - 20px));padding:0;background:#172124;border:1px solid #576260;border-radius:12px;overflow:auto}
+.unitHead{padding:7px 10px;gap:6px;border-bottom:1px solid #ffffff19}
+.unitHead i{width:53px;height:42px}
+.unitHead .unitIdentity{flex:1;min-width:0;background:none;text-align:left;padding:2px 6px}
+#sheet[data-mode=army] .unitHead b{font-size:16px}
+.unitHead small{font-size:13px;font-weight:400;color:#bac6c7}
+#sheet[data-mode=army] .orders{display:flex;padding:5px;gap:2px}
+#sheet[data-mode=army] .orders button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;background:transparent;border:0;border-radius:6px;font-size:13px;min-height:51px;color:#d4dcdb}
+#sheet[data-mode=army] .orders button[aria-pressed=true]{color:#ffe0a2;background:#d3b47a18;box-shadow:inset 0 -2px #c9ab73}
+.orders svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#sheet[data-mode=army]>small:empty{display:none}
+#sheet[data-mode=army]>small:not(:empty),.rosterList{display:block;padding:3px 14px 9px;margin:0;font-size:13px}
+#armies .army .n{height:27px;border-radius:4px;gap:4px;padding:1px 6px 1px 1px;background:#152228;border:1px solid #93a6af;box-shadow:0 2px 4px #0008;font:600 15px/1 monospace}
+#armies .army .n .nt{width:23px;height:23px}
+#armies .army.sel .n{outline:2px solid #f6db9c;outline-offset:2px}
+#armies .army.war .n{border-color:#ff867c}
+#armies .army.dry .n{border-color:#ffb447}
+.unitHead .unitIdentity{display:block;overflow:hidden}.unitIdentity small{margin-top:3px}
