@@ -166,6 +166,17 @@
     } catch (e) { return img; }
     return c;
   }
+  /* convoy symbol: truck on a tile in the owner's relation colour, cargo in a corner badge */
+  const TRUCK = new Path2D('M2 7h11v8H2zM13 10h4l3 3v2h-7zM5 17.500a1.800 1.800 0 1 0 .01 0M16 17.500a1.800 1.800 0 1 0 .01 0'), CARGO = { metal: new Path2D('M3 15l3-6h12l3 6zM8 9l1.500-3h5L16 9'), chips: new Path2D('M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4'), oil: new Path2D('M12 3c3 5 6 8 6 11a6 6 0 0 1-12 0c0-3 3-6 6-11z'), plane: new Path2D('M12 2l2 7 8 4v2l-8-2-1 6 3 2v1l-4-1-4 1v-1l3-2-1-6-8 2v-2l8-4z') };
+  function truckToken(c, x, y) {
+    const f = foe(c.s, me), mine = c.s === me, w = 40, h = 30, on = mode === 'convoy' && truck === c;
+    og.save(); og.translate(x - w / 2, y - h / 2); og.shadowColor = '#000a'; og.shadowBlur = 8; og.shadowOffsetY = 3;
+    const gr = og.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, f ? '#e86452' : mine ? '#3d9ad8' : '#c99a4e'); gr.addColorStop(1, f ? '#962a21' : mine ? '#1a5c8c' : '#7d5520');
+    og.fillStyle = gr; og.beginPath(); og.roundRect(0, 0, w, h, 7); og.fill(); og.shadowColor = 'transparent'; og.lineWidth = on ? 2.500 : 1.300; og.strokeStyle = on ? '#8ce7ff' : '#ffffffd0'; og.stroke();
+    og.translate(5, 1); og.scale(1.25, 1.25); og.fillStyle = '#fff'; og.fill(TRUCK);
+    og.restore(); og.save(); og.translate(x + w / 2 - 2, y - h / 2 + 2); og.fillStyle = '#fff'; og.shadowColor = '#0008'; og.shadowBlur = 4; og.beginPath(); og.arc(0, 0, 10, 0, 7); og.fill(); og.shadowColor = 'transparent'; og.translate(-7, -7); og.scale(.58, .58); og.fillStyle = '#0b1721'; og.strokeStyle = '#0b1721'; og.lineWidth = 2.400; c.k === 'chips' ? og.stroke(CARGO.chips) : og.fill(CARGO[c.k] || CARGO.metal);
+    og.restore();
+  }
   function arrow(pts, col, T) {
     if (pts.length < 2) return; const P2 = pts.map(([x, y]) => [sx(x), sy(y)]), L = () => { og.beginPath(); P2.forEach(([x, y], i) => i ? og.lineTo(x, y) : og.moveTo(x, y)); };
     let len = 0; const seg = [0]; for (let i = 1; i < P2.length; i++) seg.push(len += hyp(P2[i][0] - P2[i - 1][0], P2[i][1] - P2[i - 1][1])); if (len < 6) return;
@@ -184,6 +195,7 @@
     if (flips.length) { og.save(); og.setTransform(view.s * dpr, 0, 0, view.s * dpr, (vw / 2 - view.x * view.s) * dpr, (vh / 2 - view.y * view.s) * dpr); og.clip(landP, 'evenodd'); for (const f of flips) { f.t += dt; og.globalAlpha = Math.max(0, .75 * (1 - f.t / .55)); og.fillStyle = '#fff'; og.fill(zp[f.z], 'evenodd'); } og.restore(); for (let i = flips.length; i--;) if (flips[i].t > .55) flips.splice(i, 1); }
     under(T, dt); for (const a of W.armies) if (a.side === me && a.path && a !== sel) curve([[a.x, a.y], ...a.path], a.rout > 0 ? '#ffffff70' : '#ffffffc0', 2.5, 0, [2, 7]);
     for (const [a, e] of tok) { if (!W.vis(a)) continue; const t = e._tr ||= []; if (a.path && a.path.length && !a.fight) { const l = t[t.length - 1]; if (!l || hyp(l[0] - a.x, l[1] - a.y) > 1.5) t.push([a.x, a.y]); if (t.length > 44) t.shift(); } else if (t.length) t.shift(); if (t.length < 2) continue; og.lineCap = 'butt'; og.strokeStyle = SIDE[a.side].col; for (let i = 1; i < t.length; i++) { og.globalAlpha = i / t.length * .75; og.lineWidth = 1 + i / t.length * 5; og.beginPath(); og.moveTo(sx(t[i - 1][0]), sy(t[i - 1][1])); og.lineTo(sx(t[i][0]), sy(t[i][1])); og.stroke(); } og.globalAlpha = 1; }
+    if (mode === 'convoy' && truck && !truck.gone && truck.path?.length) arrow([[truck.x, truck.y], ...truck.path], foe(truck.s, me) ? '#ff8b7c' : '#77e5ff', T);
     for (const [a] of tok) if (a !== sel && a.side === me && !a.dead && a.path?.length && !a.fight) arrow([[a.x, a.y], ...a.path], '#77e5ff', T);
     if (sel && !sel.dead && sel.side === me) { const r = (naval(sel) ? 160 : W.reach(sel)) * view.s; og.strokeStyle = '#ffffff30'; og.lineWidth = 1; og.setLineDash([2, 6]); og.beginPath(); og.arc(sx(sel.x), sy(sel.y), r, 0, 7); og.stroke(); og.setLineDash([]); if (sel.path) { const L = [[sel.x, sel.y], ...sel.path], [ex, ey] = L[L.length - 1], tx = `Arrives in ${travelTime(W.eta(sel, L))}`; arrow(L, '#8fe3ff', T); og.font = '600 14px "Saira Semi Condensed",Arial,sans-serif'; const w = og.measureText(tx).width + 20, bx = sx(ex) + 16, by = sy(ey) + 10; og.fillStyle = '#0d1418e8'; og.strokeStyle = '#8fe3ff70'; og.lineWidth = 1; og.beginPath(); og.roundRect(bx, by, w, 26, 13); og.stroke(); og.fill(); og.fillStyle = '#fff'; og.textAlign = 'left'; og.fillText(tx, bx + 9, by + 18.500); } }
     if (mode === 'army' && sel && stops.length) {
@@ -213,7 +225,7 @@
   /* on the ground: clean radar rings with one slow sweep, truck convoys, drones' prey */
   function under(T, dt) {
     const near = view.s >= NEAR, z = ZR(); for (const e of W.eyes) { if (e.s !== me || !['radar','aew'].includes(e.k)) continue; if (e.flight?.gone) continue; const x = sx(e.flight?.x ?? e.x), y = sy(e.flight?.y ?? e.y), r = e.r * view.s; if (x < -r || y < -r || x > vw + r || y > vh + r) continue; if (!calm && (mode === 'air' || e.k === 'aew')) { const q = og.createConicGradient(T * .7 + (e.flight?.id ?? e.x), x, y); q.addColorStop(0, '#9fe6d000'); q.addColorStop(.93, '#9fe6d000'); q.addColorStop(1, '#9fe6d026'); og.fillStyle = q; og.beginPath(); og.arc(x, y, r, 0, 7); og.fill(); } og.beginPath(); og.arc(x, y, r, 0, 7); og.strokeStyle = mode === 'air' ? '#9fe6d0a0' : '#9fe6d038'; og.lineWidth = 1; og.stroke(); if (mode === 'air') { og.strokeStyle = '#9fe6d033'; og.beginPath(); og.arc(x, y, r / 2, 0, 7); og.stroke(); } }
-    for (const c of W.cars) { if (!pal(c.s, me) && !c.vis) continue; const x = sx(c.x), y = sy(c.y); if (!inView(x, y)) continue; c._h ??= c.h; const d = Math.atan2(Math.sin(c.h - c._h), Math.cos(c.h - c._h)); c._h += d * Math.min(1, dt * 6); if (near) stamp(Sprites.get(W.zone(c.x, c.y) < 0 ? 'car-ship' : 'car-' + (c.k === 'metal' ? 'chips' : c.k), 'map'), x, y, 52 * z, c._h); else { og.fillStyle = '#0a0c0dc0'; og.beginPath(); og.arc(x, y, 4, 0, 7); og.fill(); og.fillStyle = SIDE[c.s].col; og.beginPath(); og.arc(x, y, 2.600, 0, 7); og.fill(); } }
+    for (const c of W.cars) { if (!pal(c.s, me) && !c.vis) continue; const x = sx(c.x), y = sy(c.y); if (!inView(x, y)) continue; c._h ??= c.h; const d = Math.atan2(Math.sin(c.h - c._h), Math.cos(c.h - c._h)); c._h += d * Math.min(1, dt * 6); if (near) stamp(Sprites.get(W.zone(c.x, c.y) < 0 ? 'car-ship' : 'car-' + (c.k === 'metal' ? 'chips' : c.k), 'map'), x, y, 52 * z, c._h); truckToken(c, x, near ? y - 30 * z - 8 : y); }
   }
   function aloft(T, dt) {
     const near = view.s >= NEAR, z = ZR();
@@ -324,7 +336,7 @@
       const p = provinceAt(X,Y);
       if (p !== undefined && foe(P[p].o,me)) return target({p});
       return toast('Tap an enemy province, army or building.'); }
-    if (sel && sel.side === me && mode === 'army') { ghost = null; preview(sel, X, Y); return drop(sel); } clearPreview(); const city = P.findIndex(p => hyp(sx(p.x)-X, sy(p.y)-Y) < 30 ||
+    if (sel && sel.side === me && mode === 'army') { ghost = null; preview(sel, X, Y); return drop(sel); } { const c = W.cars.find(c => !c.gone && (pal(c.s, me) || c.vis) && hyp(sx(c.x) - X, sy(c.y) - (view.s >= NEAR ? 30 * Math.min(1.6, view.s) + 8 : 0) - Y) < 20); if (c) { resetOrder(); sel = null; truck = c; mode = 'convoy'; dirty = true; return sheet(); } } clearPreview(); const city = P.findIndex(p => hyp(sx(p.x)-X, sy(p.y)-Y) < 30 ||
       (view.s >= NEAR && p.t === 'city' && Math.abs(sx(p.x)-X) < 15 + p.n.length*4 && Math.abs(sy(p.y)-27*view.s-12-Y) < 15)); const i = city >= 0 ? P[city].core : W.zoneNear(wx(X), wy(Y)); ghost = null; tip.hidden = true; if (i < 0 || Z[i].o === 'N') return shut(); openPlace(Z[i].p, false); };
   cv.addEventListener('wheel', e => { e.preventDefault(); ease(Math.exp(-e.deltaY * .0014), e.clientX, e.clientY); }, { passive: false }); $('#zoom').onclick = e => { if (e.target.dataset.z) ease(+e.target.dataset.z); };
   addEventListener('keydown', e => { if (e.key === 'Escape' && menu.hidden) { if (confirmOrder) return dlg.querySelector('[data-cancel]').click(); if (!$('#tree').hidden || !$('#fights').hidden) location.hash = 'map'; else if (watching) unwatch(); else shut(); } }); addEventListener('pointerdown', () => down = true, true); addEventListener('pointerup', () => setTimeout(() => down = false, 0), true); addEventListener('pointercancel', () => down = false, true);
@@ -334,7 +346,7 @@
   const onTree = () => location.hash === '#tree'; function docks() {
     const at = onTree() ? 'tree' : mode, L = $('#lens'); cv.classList.toggle('aim', mode === 'strike' || mode === 'air'); $$('#dock [data-go]').forEach(b => { const on = b.dataset.go === at; b.classList.toggle('on', on); if (on && L._b !== b.offsetLeft + '.' + b.offsetTop + '.' + b.offsetWidth) { L._b = b.offsetLeft + '.' + b.offsetTop + '.' + b.offsetWidth; L.style.cssText = `width:${b.offsetWidth}px;height:${b.offsetHeight}px;transform:translate(${b.offsetLeft}px,${b.offsetTop}px)`; L.classList.remove('go'); void L.offsetWidth; L.classList.add('go'); } });
   } addEventListener('resize', () => docks());
-  let face0 = ''; function sheet() { if (!mode) return; const h = { place: placeH, army: armyH, strike: strikeH, air: airH, flight: flightH, info: infoH, troops: troopsH, cyber: cyberH, eco: ecoH, war: warH }[mode](); if (h === null) return shut(); docks(); box.hidden = false; box.dataset.mode = mode; box.classList.toggle('full', isFull()); put(box, h); const k = [mode, place, !!plan.T, sel?.id, res, am].join(); if (k !== face0) { face0 = k; const b = box.querySelector('.sb'); if (b) b.scrollTop = 0; } bars(); }
+  let face0 = ''; function sheet() { if (!mode) return; const h = { place: placeH, army: armyH, strike: strikeH, air: airH, flight: flightH, info: infoH, convoy: convoyH, troops: troopsH, cyber: cyberH, eco: ecoH, war: warH }[mode](); if (h === null) return shut(); docks(); box.hidden = false; box.dataset.mode = mode; box.classList.toggle('full', isFull()); put(box, h); const k = [mode, place, !!plan.T, sel?.id, res, am].join(); if (k !== face0) { face0 = k; const b = box.querySelector('.sb'); if (b) b.scrollTop = 0; } bars(); }
   function bars() { if (mode === 'place' && place >= 0) { const p = P[place]; $$('#sheet [data-mk]').forEach(u => { const b = p.b[u.dataset.mk]; if (b) u.style.width = b.made * 100 + '%'; }); const q = box.querySelector('.line'); if (q) q.style.setProperty('--p', p.qt * 100 + '%'); } }
   $('#dock').onclick = e => {
     const b = e.target.closest('[data-go]'); if (!b) return;
@@ -348,6 +360,23 @@
 
   function open(go) { resetOrder(); strikeSource = null; sel = null; plan.T = null; mode = go; if (go === 'strike') plan.ring = Object.keys(W.R[me].stock).filter(i => W.R[me].stock[i]).sort((a, b) => UNIT[b].s.km - UNIT[a].s.km)[0] || null; dirty = true; box._h = null; sheet(); };
   let provinceTab = "Home", provinceItem = "", sector = "";
+  let truck = null;
+  const CARGO_NAME = { metal: 'Metal convoy', chips: 'Chip convoy', oil: 'Oil convoy', plane: 'Aircraft delivery' };
+  function convoyH() {
+    const c = truck; if (!c || c.gone) return null;
+    const f = foe(c.s, me), mine = c.s === me, left = [[c.x, c.y], ...c.path].reduce((n, q, j, L) => j ? n + hyp(q[0] - L[j - 1][0], q[1] - L[j - 1][1]) : 0, 0), secs = Math.ceil(left / 16);
+    const load = c.k === 'metal' ? `${c.amount} metal` : c.k === 'plane' ? esc(UNIT[c.u]?.name || 'Aircraft') : `${Math.round(c.g?.o || 0)} oil · ${Math.round(c.g?.c || 0)} chips`;
+    const to = c.to !== undefined ? name(c.to) : c.b ? 'airport' : '—', from = c.from !== undefined ? name(c.from) : '';
+    const near = !mine ? null : W.armies.filter(a => a.side === me && !a.fight).sort((a, b) => hyp(a.x - c.x, a.y - c.y) - hyp(b.x - c.x, b.y - c.y))[0];
+    const hunt = f ? W.armies.filter(a => a.side === me && !a.fight && !naval(a)).sort((a, b) => hyp(a.x - c.x, a.y - c.y) - hyp(b.x - c.x, b.y - c.y))[0] : null;
+    return `<div class="sh districtHead"><span class="pip">${pip(c.s)}</span><div><h3>${CARGO_NAME[c.k] || 'Convoy'}</h3><p>${SIDE[c.s].name} · ${mine ? 'Your trucks' : f ? 'Enemy trucks' : 'Neutral trucks'}</p></div>${X}</div><div class="sb">
+      <div class="cv"><svg class="cvi ${f ? 'foe' : mine ? '' : 'neu'}" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h11v8H2zM13 10h4l3 3v2h-7zM5 17.500a1.800 1.800 0 1 0 .01 0M16 17.500a1.800 1.800 0 1 0 .01 0"/></svg><div><b>${load}</b><span>${from ? esc(from) + ' → ' : 'To '}${esc(to)}</span><span>Arrives in ${secs} s</span></div></div>
+      ${f ? `<p class="note">Destroy it before it arrives: march an army onto the road, or send strike aircraft or an FPV drone team.</p>${hunt ? `<button class="main" data-hunt="${hunt.id}">Send nearest army to intercept</button>` : ''}`
+          : `<p class="note">Trucks follow the roads. Any enemy army that touches them, an air strike or an FPV drone destroys the load. Keep the road covered.</p>${near ? `<button data-hunt="${near.id}">Send nearest army to escort</button>` : ''}`}
+      <h4>How supplies move</h4><div class="own">
+      <div class="l"><i ${img('steel')}></i><div><b>Metal</b><span>Metal works make metal in their city. When a city has 12 or more, a truck takes it to a city with a tank, missile or aircraft factory that needs it. Heavy units need metal on site.</span></div></div>
+      <div class="l"><i ${img('fab')}></i><div><b>Chips and oil</b><span>Chip factories and oil refineries add to your national stock. Oil and chip regions also send trucks to your nearest city; the load only counts if it gets there.</span></div></div></div></div>`;
+  }
   function openPlace(i, full) {
     provinceTab = "Home"; provinceItem = "";
     $('.first')?.remove();
@@ -616,7 +645,7 @@
     }
     if (d.troop) { const a = W.armies.find(q => q.id === +d.troop); if (a) { fly(a.x, a.y, Math.max(view.s, 1.1)); pickA(a); } return; }
     if ('roster' in d) { rosterArmy = rosterArmy===sel ? null : sel; return sheet(); }
-    if (d.research) { shut(); location.hash = 'tree'; return; } if (d.provinceTab) { provinceTab = d.provinceTab; provinceItem = ''; sector = d.sectorTo || ''; box.querySelector('.districtBody')?.scrollTo(0, 0); return sheet(); } if (d.sector) { sector = d.sector; return sheet(); }
+    if (d.hunt) { const a = W.armies.find(a => a.id == d.hunt), c = truck; if (a && c && !c.gone) { const ahead = c.path[Math.min(c.path.length - 1, 2)] || [c.x, c.y], r = W.route(a.x, a.y, ahead[0], ahead[1]); if (r && W.march(a, r) !== false) toast('Army on the way to the convoy road.', 'good'); else toast('No road to that convoy.'); } return; } if (d.research) { shut(); location.hash = 'tree'; return; } if (d.provinceTab) { provinceTab = d.provinceTab; provinceItem = ''; sector = d.sectorTo || ''; box.querySelector('.districtBody')?.scrollTo(0, 0); return sheet(); } if (d.sector) { sector = d.sector; return sheet(); }
     if (d.inspect) { provinceItem = provinceItem === d.inspect ? '' : d.inspect; sheet(); box.querySelector('.assetDetail')?.scrollIntoView({block:'nearest'}); return; }
     if (d.declare) return askWar([d.declare], () => sheet());
 

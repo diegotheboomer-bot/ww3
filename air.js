@@ -109,7 +109,7 @@
   }
   function wreck(c, by, how) { c.gone = 1; W.on('wreck', { c, by, how }); }
   function drive(c, dt) {
-    let go = 44 * dt; while (go > 0 && c.path.length) { const [x, y] = c.path[0], d = hyp(x - c.x, y - c.y); if (d > .01) c.h = Math.atan2(y - c.y, x - c.x); if (d <= go) { c.x = x; c.y = y; go -= d; c.path.shift(); } else { c.x += (x - c.x) / d * go; c.y += (y - c.y) / d * go; go = 0; } } if (c.path.length) return;
+    let go = 16 * dt; while (go > 0 && c.path.length) { const [x, y] = c.path[0], d = hyp(x - c.x, y - c.y); if (d > .01) c.h = Math.atan2(y - c.y, x - c.x); if (d <= go) { c.x = x; c.y = y; go -= d; c.path.shift(); } else { c.x += (x - c.x) / d * go; c.y += (y - c.y) / d * go; go = 0; } } if (c.path.length) return;
     c.gone = 1; if (c.k === 'metal') {
       if (P()[c.to].o === c.s) P()[c.to].metal += c.amount;
       else W.on('wreck',{c,by:P()[c.to].o,how:'lost'});
