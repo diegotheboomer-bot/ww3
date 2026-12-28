@@ -19,6 +19,47 @@ for i,c in enumerate(D['cells']):
     for r in c:m^=ras([r],[1])>0
     prov[m]=i
 prov=prov[tuple(nd.distance_transform_edt(prov<0,return_indices=True)[1])]
+# real borders: every pixel belongs to the province nearest to it inside the same real country (Natural Earth 10m).
+# Countries with no province on the list and enough land get a neutral one of their own.
+from math import pi,log,tan,radians,degrees,atan,exp
+L0,L1,B0,B1=-133,150,4,68;Mm=lambda b:degrees(log(tan(pi/4+radians(b)/2)))
+tc=json.load(open('countries-10m.json'));sc,tr=tc['transform']['scale'],tc['transform']['translate'];arcs=[np.cumsum(np.array(a),0)*sc+tr for a in tc['arcs']]
+def ring(r):
+    o=[]
+    for i in r:
+        a=arcs[i] if i>=0 else arcs[~i][::-1];o.extend(a if not o else a[1:])
+    return np.array(o)
+CN=[];im=Image.new('I',(ww,hw),-1);dr=ImageDraw.Draw(im)
+for g in tc['objects']['countries']['geometries']:
+    if g['type'] not in('Polygon','MultiPolygon'):continue
+    k=len(CN);CN.append(g['properties']['name'])
+    for p in ([g['arcs']] if g['type']=='Polygon' else g['arcs']):
+        for j,r in enumerate(p):
+            z=ring(r);z[:,0]=np.unwrap(z[:,0],period=360);z[:,0]-=360*round(z[:,0].mean()/360)
+            X=(z[:,0]-L0)/(L1-L0)*W/q;Y=(Mm(B1)-np.array([Mm(max(-80,min(84,v))) for v in z[:,1]]))/(Mm(B1)-Mm(B0))*H/q
+            if X.max()<0 or X.min()>ww or Y.max()<0 or Y.min()>hw:continue
+            dr.polygon(list(zip(X,Y)),fill=-1 if j else k)
+C=np.asarray(im).copy();C[~land]=-1
+near=tuple(nd.distance_transform_edt(C<0,return_indices=True)[1]);Cn=C[near]  # nearest country, also for coast and sea pixels
+pc=[int(Cn[min(hw-1,int(p['y']/q)),min(ww-1,int(p['x']/q))]) for p in D['p']]
+# Natural Earth short names to flag-icons names; parts of a country join it
+AL={'Central African Rep.':'Central African Republic','S. Sudan':'South Sudan',"Côte d'Ivoire":"Côte d'Ivoire",'Bosnia and Herz.':'Bosnia and Herzegovina','Dem. Rep. Congo':'Democratic Republic of the Congo','Dominican Rep.':'Dominican Republic','W. Sahara':'Western Sahara','Eq. Guinea':'Equatorial Guinea','N. Cyprus':'Cyprus','Macedonia':'North Macedonia','eSwatini':'Eswatini'}
+FC={c['name'].lower():c for c in json.load(open('flag-icons-country.json'))};NEW=[]
+for a_,b_ in(('Somaliland','Somalia'),('N. Cyprus','Cyprus')):
+    if a_ in CN and b_ in CN:C[C==CN.index(a_)]=CN.index(b_);Cn[Cn==CN.index(a_)]=CN.index(b_)
+have=set(pc);area=np.bincount(C[C>=0],minlength=len(CN))
+for k in np.argsort(-area):
+    if k in have or area[k]<90:continue
+    m=np.pad(C==k,1);dt=nd.distance_transform_edt(m)[1:-1,1:-1];yy,xx=np.unravel_index(dt.argmax(),dt.shape);x,y=(xx+.5)*q,(yy+.5)*q
+    fc=FC.get(AL.get(CN[k],CN[k]).lower())
+    if not fc:print('no flag for',CN[k]);continue
+    la=degrees(2*atan(exp(radians(Mm(B1)-y/H*(Mm(B1)-Mm(B0)))))-pi/2);cap={'lk':'Colombo','cd':'North Congo'}.get(fc['code'],fc['capital']);NEW.append([fc['code'].upper(),fc['name'],cap]);D['p'].append({'n':cap,'lo':round(L0+x/W*(L1-L0),1),'la':round(la,1),'x':round(x),'y':round(y),'o':'N','t':'plains'});pc.append(int(k));have.add(int(k))
+pc=np.array(pc);own=pc[prov]
+for k in have:
+    m=(Cn==k)&(own!=k)
+    if not m.any():continue
+    L=np.where(pc==k)[0];pts=np.array([[D['p'][i]['x']/q,D['p'][i]['y']/q] for i in L]);w=np.where(m);prov[w]=L[cKDTree(pts).query(np.c_[w[1],w[0]])[1]]
+json.dump(NEW,open('new_countries.json','w'),ensure_ascii=False,indent=0);print('new provinces',[p['n'] for p in D['p'][len(D['cells']):]])
 rng=np.random.default_rng(4)
 def noise(f,s):
     r=np.random.default_rng(s);out=0;a=1
@@ -29,7 +70,7 @@ Y,X=np.mgrid[0:hw,0:ww].astype(float);X2=X+noise(40,1)*2.2;Y2=Y+noise(40,2)*2.2
 ids=np.full((hw,ww),-1);S=[]
 for i,p in enumerate(D['p']):
     m=prov==i;ml=m&land;pts=np.argwhere(ml)[:,::-1].astype(float);c=np.array([[p['x']/q,p['y']/q]]);A=len(pts)
-    n=1 if p['o']=='N' or A<60 else int(np.clip(round(A/(230 if A<2600 else 420)),3,13))
+    n=1 if p['o']=='N' or A<90 else int(np.clip(round(A/(230 if A<2600 else 420)),3,13))
     s=[c[0]]
     for _ in range(n-1): # spread seeds out, then relax them; the city keeps its place
         d=cKDTree(np.array(s)).query(pts)[0];s.append(pts[(d*(.8+.4*rng.random(len(d)))).argmax()])

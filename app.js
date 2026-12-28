@@ -2,7 +2,7 @@
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], el = (t, c, h = '') => { const e = document.createElement(t); if (c) e.className = c; e.innerHTML = h; return e; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), W = World, testMode = new URLSearchParams(location.search).get('mode') === 'test', hyp = Math.hypot, num = n => Math.round(n).toLocaleString('en');
   const flagCodes = {U:'US', E:'FR', K:'GB', J:'JP', R:'RU', C:'CN', P:'IR', I:'IN', T:'TR'};
-  const pip = n => LAND[n] ? `<img class="countryFlag" src="flags/${flagCodes[n] || n}.png" alt="${esc(LAND[n].name)}">` : '' , X = '<button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>';
+  const pip = n => LAND[n] ? `<img class="countryFlag" src="flags/${flagCodes[n] || n}.${SVG_FLAG.has(n) ? 'svg' : 'png'}" alt="${esc(LAND[n].name)}">` : '' , X = '<button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>';
   const SIDE = { ...LAND, N: { name: 'Neutral', col: '#8b969c' } };
   /* one solid picture per branch. Friends sit on a blue square, enemies on a red diamond */
   const GL = {
@@ -742,7 +742,7 @@
   /* the running war is kept in this browser, so closing the page does not lose it */
   const WAR = testMode ? 'iron-meridian-test' : 'iron-meridian-war-v7'; let live = false, banked = 0;
   function bank() { banked = Date.now(); if (!live || W.peace) return; try { if (W.won) localStorage.removeItem(WAR); else localStorage.setItem(WAR, JSON.stringify(W.save())); } catch { } }
-  const kept = () => { try { const d = JSON.parse(localStorage.getItem(WAR)); return d && d.v === 7 && !d.won ? d : null; } catch { return null; } };
+  const kept = () => { try { const d = JSON.parse(localStorage.getItem(WAR)); return d && d.v === 8 && !d.won ? d : null; } catch { return null; } };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { bank(); if (acc.xp) keep(1); } }); addEventListener('pagehide', bank);
 
   /* ---------- start screen: account, then the world, then your country */
@@ -808,7 +808,7 @@
     try { const [j, b] = await Promise.all([fetch('geo.json').then(r => r.json()), new Promise((k, x) => { const i = new Image(); i.onload = () => k(i); i.onerror = x; i.src = 'base.jpg'; }), document.fonts ? Promise.race([document.fonts.load('600 15px "Saira Semi Condensed"'), new Promise(k => setTimeout(k, 2500))]).catch(() => { }) : 0]); D = j; base = b; } catch (e) { $('#loadmsg').textContent = 'The map could not load. Please reload the page.'; console.error(e); return; }
     Sprites.onload = () => { dirty = true; };
     W.w = D.w; W.h = D.h; W.load(D); P = W.P; Z = W.Z; landP = new Path2D(D.land.map(a => path(a) + 'Z').join('')); D.arcs.forEach(([, , a]) => { for (let i = 2; i < a.length; i += 2) SEG.add(segKey(a[i - 2], a[i - 1], a[i], a[i + 1])); }); zp = D.cells.map(c => new Path2D(c.map(a => path(fine(a, 1)) + 'Z').join(''))); arcP = D.arcs.map(([l, r, a]) => { const q = fine(a); return [l, r, new Path2D(path(q)), q]; });
-    const hot = sv && sv.v === 7; if (!hot) sv = kept(); deploy(); facts0();
+    const hot = sv && sv.v === 8; if (!hot) sv = kept(); deploy(); facts0();
     if (sv) try { W.reset(); W.load(D); P = W.P; Z = W.Z; W.restore(sv); me = sv.me; acted = live = true; } catch (e) { console.warn('The saved war could not be read.', e); try { localStorage.removeItem(WAR); } catch { } W.reset(); W.load(D); P = W.P; Z = W.Z; deploy(); me = 'U'; acted = live = false; }
     ALL.forEach(W.eco); seat(); fit(); look(HOME[me], vw < 860 ? 1.55 : 1.85); tock(); addEventListener('resize', fit); nav(); $('#load').remove(); requestAnimationFrame(loop);
     if (!(hot && acted) && !['#tree', '#fights'].includes(location.hash)) menuOpen('home');

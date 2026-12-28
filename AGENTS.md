@@ -36,7 +36,7 @@ Scripts are classic scripts that share one global scope. They load in this order
 
 Styles load as `style.css` (base and variables), `pages.css` (panels, tree, phone layout), then `app.css` (newest rules, wins). Put new rules in `app.css`.
 
-Data: `geo.json` (coast, 102 provinces, 605 zones, borders), `base.jpg` (whole map), `map/<x>-<y>.webp` (30 sharp tiles, x 0 to 9, y 0 to 2), `art/` (SVG drawings).
+Data: `geo.json` (coast, 161 provinces, 600 zones, borders that follow real country borders), `base.jpg` (whole map), `map/<x>-<y>.webp` (30 sharp tiles, x 0 to 9, y 0 to 2), `art/` (SVG drawings).
 
 **The one rule of the architecture:** `world.js`, `air.js`, `combat.js`, `economy.js` and `units.js` never touch the page. `tests/sim.js` runs them in Node with no browser. They tell the screen about things with `W.on(type, data)`; `app.js` handles those events in its one `W.on = (t, x) => {...}`. New events must be sent this way.
 
@@ -110,7 +110,7 @@ python3 tools/map/coast.py     # about 40 s, writes geo3.json
 python3 tools/map/zones.py     # writes geo.json
 ```
 
-This rebuilds the current `geo.json` exactly when nothing is edited. City names are used as keys in `PLANTS`, `START`, `RICH` and `cap`, so rename there too. Changing zones breaks saved wars: raise the save number. `tools/map/satellite/` holds the five scripts that made the satellite picture; they download many gigabytes of open data and are not needed for normal work. They need the Natural Earth raster `NE2_HR_LC_SR_W_DR` in `satellite/ne/` and empty `sat1/`, `sat/` and `dem/` folders, and run inside `satellite/`.
+This rebuilds the current `geo.json` exactly when nothing is edited. Province shapes follow real country borders from Natural Earth (`countries-10m.json`): `zones.py` gives each real country without a province on the list a neutral province at its capital (`new_countries.json`, added to `REGIONS` in `units.js`, flags from flag-icons as SVG). The map only covers latitude 4° to 68° N. City names are used as keys in `PLANTS`, `START`, `RICH` and `cap`, so rename there too. Changing zones breaks saved wars: raise the save number. `tools/map/satellite/` holds the five scripts that made the satellite picture; they download many gigabytes of open data and are not needed for normal work. They need the Natural Earth raster `NE2_HR_LC_SR_W_DR` in `satellite/ne/` and empty `sat1/`, `sat/` and `dem/` folders, and run inside `satellite/`.
 
 ## Art: the most important quality rule
 
