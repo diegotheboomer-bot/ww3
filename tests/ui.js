@@ -127,7 +127,10 @@ const TESTS = {
     ok(await p.evaluate(i => __g.W.air.some(f=>f.s==='U' && f.T.p===i && !f.T.b),province[2]), 'clicking a flying group reroutes it to the province centre');
     await run(p,35);
     ok(await p.evaluate(([,,i,hp])=>!__g.W.P[i].b.length || __g.W.P[i].b[0].hp<hp,province), 'province strike damages buildings without a troop target');
-    await p.click('#sheet [data-close]'); const city = await p.evaluate(() => { __g.look('Seoul',1.85); const q=__g.P[__g.W.at('Seoul')]; return [__g.sx(q.x),__g.sy(q.y)]; }); await p.waitForTimeout(300); await p.mouse.click(...city); await p.click('#sheet [data-buy=f22]'); await p.waitForTimeout(400); await p.click('[data-net]'); ok(await p.evaluate("__g.P.some(p => p.o === 'U' && p.nt > 0)"), 'nets can be bought'); await p.shot('plants');
+    // The flight panel closes on its own if the aircraft have already landed.
+    await p.keyboard.press('Escape');
+    await p.locator('#sheet').waitFor({state:'hidden'});
+    const city = await p.evaluate(() => { __g.look('Seoul',1.85); const q=__g.P[__g.W.at('Seoul')]; return [__g.sx(q.x),__g.sy(q.y)]; }); await p.waitForTimeout(300); await p.mouse.click(...city); await p.click('#sheet [data-buy=f22]'); await p.waitForTimeout(400); await p.click('[data-net]'); ok(await p.evaluate("__g.P.some(p => p.o === 'U' && p.nt > 0)"), 'nets can be bought'); await p.shot('plants');
   }
 };
 (async () => {
