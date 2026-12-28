@@ -116,7 +116,7 @@ const TESTS = {
     ok(await p.getByText('F-22A Raptor finished in Washington.',{exact:true}).isVisible(),'Info records completed aircraft');
     await p.click('#sheet [data-close]');
     await p.evaluate(()=>__g.look('Washington',2.1)); await p.click('#airfields button:visible');
-    ok(await p.getByText('F-22A Raptor',{exact:true}).isVisible(),'airport badge opens aircraft orders');
+    ok(await p.locator('#sheet').getByText('F-22A Raptor',{exact:true}).isVisible(),'airport badge opens aircraft orders');
     await p.shot('airport');
     await p.click('#sheet [data-close]');
     const canvasState=()=>p.locator('#map').evaluate(c=>c.toDataURL());
