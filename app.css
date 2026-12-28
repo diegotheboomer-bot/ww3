@@ -406,3 +406,4 @@ header #res{margin-left:-10px;border-top-left-radius:0;border-bottom-left-radius
 /* top bar and dock use the same surface */
 header .pill,#dock{border:0!important;border-radius:10px}#clock button.on,#dock .on{background:#ffffff24!important;color:var(--ink)!important;border-radius:7px!important;box-shadow:none}#dock .on svg{color:var(--acc)}#dock button{font-family:var(--f);font-weight:600;letter-spacing:0}
 @media(max-width:600px){#dock button{font-size:13px!important}#dock{padding-inline:4px!important}}
+#dock #lens{background:none!important;box-shadow:none!important}
