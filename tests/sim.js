@@ -46,9 +46,9 @@ if (inland >= 0) {
   for (let i=0;i<8000 && W.cars.some(c=>c.k==='ship');i++) W.tick(.05); bad(W.armies.filter(a=>a.units.some(u=>u[0]==='perry')).reduce((q,a)=>q+W.size(a),0)!==2,'inland hull never reached the water');
 }
 // Research lines hold exactly the units of a type's own nations.
-for (const [k, own] of [['a','UE'],['b','RC']]) { const all = Object.values(GAME.UNIT).filter(u=>own.includes(u.n) && u.b < 10).map(u=>u.id).sort(), have = GAME.LINES[k].flat().flatMap(l=>l.slice(1)).sort(); bad(all.join() !== have.join(), `lines of type ${k} miss or repeat a unit: ${all.filter(i=>!have.includes(i))} / ${have.filter((i,n)=>!all.includes(i) || have[n-1]===i)}`); }
+for (const [k, own] of [["a","UE"],["b","RC"],["c","M"]]) { const all = Object.values(GAME.UNIT).filter(u=>own.includes(u.n) && u.b < 10).map(u=>u.id).sort(), have = GAME.LINES[k].flat().flatMap(l=>l.slice(1)).sort(); bad(new Set(have).size !== have.length || (k === "c" ? all.some(i=>!have.includes(i)) : all.join() !== have.join()), `lines of type ${k} miss or repeat a unit: ${all.filter(i=>!have.includes(i))} / ${have.filter((i,n)=>!all.includes(i) || have[n-1]===i)}`); }
 // Every navy is its own, and every branch runs from weakest to best.
-for (const s of GAME.ALL) GAME.BRANCHES.forEach((name,b)=>GAME.rowsOf(s,b).forEach(r=>{ bad(r.length < 2 || r.some(id=>!GAME.UNIT[id]), `${s} ${name} is too short`); if (!'IT'.includes(GAME.LAND[s].row === 'M' ? 'T' : '-')) r.forEach((id,i)=>bad(i && GAME.UNIT[id].q < GAME.UNIT[r[i-1]].q, `${id} is weaker than the step before it`)); }));
+for (const s of GAME.ALL) GAME.BRANCHES.forEach((name,b)=>{ const L = GAME.rowsOf(s,b); bad(L.flat().length < (b === 12 ? 3 : 4) || L.flat().some(id=>!GAME.UNIT[id]), `${s} ${name} is too short`); L.forEach(r=>{ if (b < 10 || GAME.LAND[s].row !== 'M') r.forEach((id,i)=>bad(i && GAME.UNIT[id].q < GAME.UNIT[r[i-1]].q, `${id} is weaker than the step before it`)); }); });
 bad(GAME.roster('C').includes('burke3') || GAME.roster('U').includes('t055') || !GAME.roster('C').includes('t055'), 'mixed navies');
 W.instant = false;
 W.reset();

@@ -226,29 +226,38 @@ const TYPE = {
   c: { rows: ['M'], perk: [['coin', 'Cities earn 40% more'], ['swap', 'Better prices on the market'], ['shield', 'Air defence costs 20% less']], city: 1.4, deal: 1, aa: .8 }
 };
 /* Research lines: each line is one job, weakest first, ending with the best in real service. You must research a line in order.
-   Same branch order as BRANCHES. Line name, then ids. Type c buys from everyone and has few units, so each branch is one long line there (from TREE.M). */
+   Same branch order as BRANCHES. Line name, then ids. Type c buys from everyone, so its lines also borrow exported designs from the other lists. */
 const LINES = {
-  a: [[['Line infantry', 'usrifle', 'eurifle', 'stryker', 'boxer'], ['Anti-tank and special forces', 'nlaw', 'javelin', 'ussof', 'eusof']],
+  a: [[['Line infantry', 'usrifle', 'eurifle', 'stryker', 'boxer'], ['Anti-tank', 'nlaw', 'javelin', 'ussof', 'eusof']],
       [['Infantry fighting vehicles', 'bradley', 'cv90'], ['Main battle tanks', 'm60a3', 'm1a1', 'chal2', 'leclerc', 'leo2', 'sepv3']],
       [['Guns', 'm109a6', 'm777', 'caesar', 'pzh', 'm109a7', 'rch155'], ['Rockets', 'm270', 'himars']],
       [['Short range', 'avenger', 'gepard', 'skyranger', 'mshorad'], ['Long range', 'irist', 'sampt', 'patriot', 'thaad']],
       [['Multirole', 'f16', 'mirage', 'gripen', 'rafale', 'f35'], ['Air superiority', 'typhoon', 'f15ex', 'f22']],
       [['Close support', 'jaguar', 'a10', 'tiger', 'ah64'], ['Deep strike and bombers', 'tornado', 'm2000d', 'b1b', 'b2']],
       [['Recon and strike', 'harfang', 'mq1', 'tb2', 'mq9', 'yfq42'], ['One-way attack', 'switch', 'liutyi', 'lucas', 'hx2']],
-      [['Ballistic and hypersonic', 'atacms', 'darkeagle'], ['Cruise', 'taurus', 'storm', 'jassm', 'mdcn', 'tomahawk', 'flamingo']],
+      [['Ballistic', 'atacms', 'darkeagle'], ['Cruise', 'taurus', 'storm', 'jassm', 'mdcn', 'tomahawk', 'flamingo']],
       [['Tactical airlift', 'c160', 'cn235', 'c295', 'c130h', 'c130'], ['Heavy airlift', 'a400m', 'c17', 'c5m']],
       [['Propeller radar planes', 's340', 'e2c', 'e2d'], ['Jet radar planes', 'e3f', 'e3', 'emb145', 'e3g', 'globaleye']]],
-  b: [[['Line infantry', 'rurifle', 'cnrifle', 'btr82', 'zbl08'], ['Anti-tank and special forces', 'kornet', 'hj12', 'rusof', 'cnsof']],
+  b: [[['Line infantry', 'rurifle', 'cnrifle', 'btr82', 'zbl08'], ['Anti-tank', 'kornet', 'hj12', 'rusof', 'cnsof']],
       [['Infantry fighting vehicles', 'bmp3', 'zbd04', 't15'], ['Main battle tanks', 't96a', 't72b3', 't80bvm', 't90m', 't99a']],
       [['Guns', 'msta', 'plz05', 'pcl181', 'koalitsiya'], ['Rockets', 'phl03', 'tos', 'tornados', 'phl16']],
       [['Short range', 'pgz09', 'pantsir', 'hq17'], ['Long range', 'hq16', 'buk', 'hq22', 's350', 'hq9', 's400']],
       [['Multirole', 'mig29', 'j10c', 'su30', 'j16', 'j35'], ['Air superiority', 'su35', 'su57', 'j20']],
       [['Close support', 'su25', 'z10', 'ka52'], ['Deep strike and bombers', 'jh7', 'h6k', 'su34', 'h6n', 'tu160']],
       [['Recon and strike', 'wl1', 'orion', 'wl2', 'okhotnik', 'gj11'], ['One-way attack', 'lancet', 'sunflower', 'geran']],
-      [['Ballistic and hypersonic', 'iskander', 'df17', 'kinzhal', 'df26'], ['Cruise', 'cj10', 'kalibr', 'kh101', 'cj100']],
+      [['Ballistic', 'iskander', 'df17', 'kinzhal', 'df26'], ['Cruise', 'cj10', 'kalibr', 'kh101', 'cj100']],
       [['Tactical airlift', 'an26', 'y8', 'an12', 'y9'], ['Heavy airlift', 'il76', 'y20', 'y20b', 'an124']],
       [['Propeller radar planes', 'tu126', 'kj200', 'kj500', 'kj500a', 'kj600'], ['Jet radar planes', 'a50', 'kj2000', 'a50u', 'a100']]],
-  c: BRANCHES.slice(0, 10).map((_, b) => [['', ...TREE.M[b].map(q => typeof q === 'string' ? q : q[0])]])
+  c: [[['Line infantry', 'mxrifle', 'stryker', 'btr82'], ['Anti-tank', 'nlaw', 'kornet', 'javelin', 'mxsof']],
+      [['Infantry fighting vehicles', 'bradley', 'bmp3'], ['Main battle tanks', 'm1a1', 't90s', 'leclerc', 'leo2']],
+      [['Guns', 'm777', 'caesar', 'pzh', 'k9'], ['Rockets', 'm270', 'tos', 'himars']],
+      [['Short range', 'avenger', 'pantsir'], ['Long range', 'irist', 'patriot', 'thaad', 's400']],
+      [['Multirole', 'mig29', 'f16', 'mirage', 'su30', 'rafale']],
+      [['Strike jets', 'jaguar', 'su25', 'tornado'], ['Attack helicopters', 'z10', 'ka52', 'ah64']],
+      [['Recon and strike', 'wl1', 'tb2', 'wl2', 'akinci', 'kizilelma'], ['One-way attack', 'sunflower']],
+      [['Ballistic', 'atacms', 'iskander'], ['Cruise', 'som', 'taurus', 'storm', 'brahmos']],
+      [['Tactical airlift', 'cn235', 'c295', 'c130h', 'c130'], ['Heavy airlift', 'a400m', 'il76', 'c17']],
+      [['Propeller radar planes', 's340', 'e2c', 's2000'], ['Jet radar planes', 'a50ei', 'emb145', 'netra', 'e7']]]
 };
 /* quality rises along a line: the same numbers as before, handed out in line order */
 for (const k of ['a', 'b']) for (const l of LINES[k].flat()) { const ids = l.slice(1), q = ids.map(i => UNIT[i].q).sort((x, y) => x - y); ids.forEach((id, t) => Object.assign(UNIT[id], { t, q: q[t] })); }
