@@ -404,15 +404,13 @@ header #res{margin-left:-10px;border-top-left-radius:0;border-bottom-left-radius
 #facts .tier{display:flex;gap:10px;align-items:flex-start;margin:8px 0 10px;padding:8px 10px;border:1px solid #e8c98a40;border-radius:5px;background:#e8c98a0d}
 #facts .tier .tb{display:flex;flex-direction:column-reverse;align-items:center;padding:5px 6px;border-radius:3px;background:#0b141a;border:1px solid #e8c98a66}#facts .tier b{display:block;font:600 15px var(--f);color:#f1dcae}#facts .tier span{font-size:13px;color:#c6d0d4;line-height:1.35}
 #tree .lnm{position:absolute;font:600 12px var(--f);letter-spacing:.08em;text-transform:uppercase;color:#9fb3bd;white-space:nowrap;pointer-events:none}
-/* tier badge v2: dark shield with solid gold chevrons, one per level */
-.tb svg{width:auto}.tb .sh{fill:#121c22;stroke:#e2bd6e;stroke-width:1.6}.tb .cv{fill:#f0c96f;stroke:none}
-#tree .nd .tb{top:6px;right:6px;padding:0;background:none;border:0;display:block}#tree .nd .tb svg{width:22px;height:26px;margin:0;filter:drop-shadow(0 1px 2px #000a)}
-.tb em{position:absolute;left:0;right:0;bottom:-3px;text-align:center;font:700 10px var(--f);color:#f0c96f}
-#facts .tier{gap:12px;padding:10px 12px;border-color:#e2bd6e55;background:linear-gradient(90deg,#e2bd6e14,transparent)}
-#facts .tier .tb{position:relative;padding:0;background:none;border:0;display:block}#facts .tier .tb svg{width:36px;height:42px;margin:0}
-#facts .tier small{display:block;font:600 11px var(--f);letter-spacing:.12em;text-transform:uppercase;color:#e2bd6e}#facts .tier b{font-size:17px;color:#fff}#facts .tier i{display:block;margin-top:5px;font:600 12px var(--f);font-style:normal;color:#e9d3a2}
 /* counters: two columns, green beats, red countered by */
 #facts .ctr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}#facts .ctr .vs{margin:0;padding:8px;border-radius:5px;border:1px solid;display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start}
 #facts .ctr .vs b{width:100%;font:600 11px var(--f);letter-spacing:.12em;text-transform:uppercase}#facts .ctr .good{border-color:#5fc58a55;background:#5fc58a10}#facts .ctr .good b{color:#7fd9a2}#facts .ctr .poor{border-color:#e0554a55;background:#e0554a10}#facts .ctr .poor b{color:#f08a80}
 #facts .ctr .vs span{font-size:12px}
-#facts .tier .tb{flex:none;width:36px;height:42px}#facts .ctr .vs span{color:#e6edf0;background:#0006}
+#facts .ctr .vs span{color:#e6edf0;background:#0006}
+/* tier badge: gold chevrons stacked, no box */
+#tree .nd .tb{top:8px;right:9px;padding:0;background:none;border:0}
+.tb svg{width:14px;height:8px;stroke-width:2.4;filter:drop-shadow(0 1px 1px #000c)}
+#facts .tier{gap:12px;padding:10px 12px;border-color:#e2bd6e55}#facts .tier .tb{flex:none;padding:4px 2px 0;background:none;border:0}#facts .tier .tb svg{width:20px;height:11px}
+#facts .tier small{display:block;font:600 11px var(--f);letter-spacing:.12em;text-transform:uppercase;color:#e2bd6e}#facts .tier b{font-size:17px;color:#fff}#facts .tier i{display:block;margin-top:5px;font:600 12px var(--f);font-style:normal;color:#e9d3a2}
