@@ -77,7 +77,11 @@ def factories():
         for i in range(-5,6):s.box(i*6,-14,.1,3,.32,.05,LINE)
         hall(s,23,10,19,17,7,GRY,units=3);mast(s,30,-9,16)
         if k=='airworks':
-            for x in (-20,2):arch(s,x,4,21,30,WHT)
+            arch(s,-12,4,39,29,WHT)
+            hall(s,15,0,13,16,15,GRY,roof=WHT)
+            s.box(15,0,15,15,17,3,GLS)
+            s.box(15,0,18,16,18,.8,STL)
+            for x in (-24,-12,0):s.box(x,-10.8,0,9,.5,6,STL)
             mast(s,-32,-11,15)
             for x in (-20,2):s.box(x,-15,.18,.4,11,.05,YL)
         elif k=='hub':
@@ -89,6 +93,9 @@ def factories():
             for x in (-24,-10,4):
                 s.box(x,-7.7,0,10,.5,6,DK)
                 for z in range(1,6):s.box(x,-8,z,10,.3,.16,STL)
+            for x in (-26,-12,2):s.box(x,5,11.6,7,18,2.5,GLS)
+            for x in (-27,5):s.box(x,-13,0,1.4,2,12,YL)
+            s.box(-11,-13,12,35,2,2,YL)
             for x in (16,23):
                 s.cyl(x,-3,0,2,22,STL)
                 for z in (14,18):s.cyl(x,-3,z,2.1,2,RD)
@@ -97,7 +104,9 @@ def factories():
             for x in (0,8):
                 s.cyl(x,6,0,3.2,21,WHT);s.cyl(x,6,18,3.25,2,RD)
                 s.lathe((x,6,21),(0,0,1),[(0,3.2),(3,0)],GRY)
-            lat(s,18,-6,0,5,2,25,6,STL)
+            lat(s,18,-6,0,7,4,29,6,STL)
+            s.box(18,-6,28,8,7,3,RD)
+            for z in (8,16,24):s.box(18,-6,z,8,8,.75,GRY)
         for i in range(4):s.box(17+i*4,-5,0,3.6,7,3,(RD,GRY,OLV,YL)[i])
         s.save(k)
 

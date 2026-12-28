@@ -64,7 +64,9 @@ const TESTS = {
     await run(p,95);
     ok(await p.evaluate(() => { const w=__g.W, i=w.at('Ankara'); return !w.buy('T',i,'mxrifle') && w.buy('T',i,'t90s'); }), 'completed tank plant accepts researched tanks only');
   },
-  async phone() { const p = await page('phone', 390, 844); await p.shot('home'); await join(p, 'R'); for (const m of ['cyber', 'eco', 'tree']) { await p.click(`#dock [data-go=${m}]`); await p.waitForTimeout(400); ok(await p.wide() <= 0, `${m} fits 390 px`); await p.shot(m); } },
+  async phone() { const p = await page('phone', 390, 844); await p.shot('home'); await p.setViewportSize({width:320,height:568});
+    const visible = await p.locator('.go button').evaluateAll(bs=>bs.every(b=>{const r=b.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight;}));
+    ok(visible,'opening buttons fit a short phone'); await p.setViewportSize({width:390,height:844}); await join(p, 'R'); for (const m of ['cyber', 'eco', 'tree']) { await p.click(`#dock [data-go=${m}]`); await p.waitForTimeout(400); ok(await p.wide() <= 0, `${m} fits 390 px`); await p.shot(m); } },
   async tablet() { const p = await page('tablet', 768, 1024, { reducedMotion: 'reduce' }); await join(p, 'E'); for (const m of ['cyber', 'eco', 'tree']) { await p.click(`#dock [data-go=${m}]`); await p.waitForTimeout(300); ok(await p.wide() <= 0, `${m} fits 768 px, reduced motion`); } },
   async saving() {
     const p = await page('saving', 390, 844), st = () => p.evaluate('JSON.stringify([__g.me, Math.floor(__g.W.t / 5), __g.W.Z.filter(z => z.o === __g.me).length])'); ok(!await p.$('[data-resume]'), 'no Continue on a first visit'); await join(p, 'E'); await run(p, 60);

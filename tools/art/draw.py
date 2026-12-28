@@ -99,6 +99,7 @@ def draw(k,vw,W,mirror=False):
     P0=V-(V.min(0)+V.max(0))/2
     yaw,pit,rx=(0,1.5705,0) if vw=='t' else (0,0,0) if vw=='s' else {'b':(.66,.30,0) if not fly else (.74,.26,0) if heli else (.74,.5,.26),'s':(.3,.14,0) if not fly else (.3,.16,0) if heli else (.3,.3,.2),'m':(.72,.84,0)}[vw]
     if kd=='inf' and vw!='t': yaw,pit=(.62,.13) if vw=='b' else (.25,.08) if vw=='s' else (.72,.78)
+    if vw=='s' and k in ('airworks','armorworks','missileworks','steel'): yaw,pit=.52,.49
     if mirror: yaw=math.pi-yaw
     if rx: R=np.array([[1,0,0],[0,math.cos(rx),-math.sin(rx)],[0,math.sin(rx),math.cos(rx)]]); V=V@R.T; N=N@R.T
     r,u,d=view(yaw,pit); sg=-1 if mirror else 1; sun=-.42*sg*r+.72*u+.55*d; sun=sun+np.array([0,0,.35]); sun/=np.linalg.norm(sun); ex=None
