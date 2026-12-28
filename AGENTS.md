@@ -170,3 +170,4 @@ Interface rules: works at 390, 768 and 1360 px wide with no sideways scrolling, 
 - Flags are bundled into `flags.js` by `python3 tools/flags/bundle.py` (the game reads `FLAG`); rerun it after adding a file in `flags/`.
 - `index.html` links scripts and styles with `?v=` so phones and GitHub Pages load new files: bump it on every release (`V=$(date +%y%m%d%H%M); sed -i -E "s/((src|href)=\"[a-z]+\.(js|css))(\?v=[0-9]+)?\"/\1?v=$V\"/g" index.html`).
 - GitHub Pages (https://diegotheboomer-bot.github.io/ww3/) serves the `gh-pages` branch. After pushing `main`, run `git push origin main:gh-pages`.
+- Map tiles are restyled when they load (`mapStyle` in `app.js`): water flattened to one blue, land desaturated and stepped into tones, for a map look over the satellite data. Every one of your moving armies shows the full route arrow, not only the selected one.

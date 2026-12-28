@@ -70,7 +70,7 @@
   /* sharp satellite tiles, fetched only for the part you zoom into */
   const tiles = new Map(); function sharp() {
     if (view.s * dpr * D.w < 5200) return; const w = D.w / 10, h = D.h * 1587 / 4761, x0 = Math.max(0, Math.floor(wx(-EDGE) / w)), x1 = Math.min(9, Math.floor(wx(vw + EDGE) / w)), y0 = Math.max(0, Math.floor(wy(-EDGE) / h)), y1 = Math.min(2, Math.floor(wy(vh + EDGE) / h));
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = `${x}-${y}`; let t = tiles.get(k); if (!t) { t = new Image(); t.onload = () => { t.ok = 1; dirty = true; }; t.src = `map/${k}.webp`; } tiles.delete(k); tiles.set(k, t); if (t.ok) g.drawImage(t, x * w, y * h, w, h * t.naturalHeight / (t.naturalWidth * 1587 / 1500)); }
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = `${x}-${y}`; let t = tiles.get(k); if (!t) { t = new Image(); t.onload = () => { t.c = mapStyle(t); t.ok = 1; dirty = true; }; t.src = `map/${k}.webp`; } tiles.delete(k); tiles.set(k, t); if (t.ok) g.drawImage(t.c || t, x * w, y * h, w, h * t.naturalHeight / (t.naturalWidth * 1587 / 1500)); }
     while (tiles.size > 12) tiles.delete(tiles.keys().next().value);
   }
   function highlightProvince(scale) {
@@ -149,6 +149,23 @@
   const travelTime = t => { const s = Math.max(1, Math.round(t / (speed || 1))); return s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.floor(s / 60) % 60 + ' min' : s >= 60 ? Math.floor(s / 60) + ' min ' + s % 60 + ' s' : s + ' s'; };
   function curve(pts, col, w, head, dash) { if (pts.length < 2) return; og.lineJoin = og.lineCap = 'round'; const L = () => { og.beginPath(); pts.forEach(([x, y], i) => i ? og.lineTo(sx(x), sy(y)) : og.moveTo(sx(x), sy(y))); }; if (head) { og.strokeStyle = '#0a0c0dd0'; og.lineWidth = w + 4; L(); og.stroke(); } og.strokeStyle = col; og.lineWidth = w; if (dash) og.setLineDash(dash); L(); og.stroke(); og.setLineDash([]); if (head) { const [x, y] = pts[pts.length - 1]; let j = pts.length - 2; while (j > 0 && hyp(sx(pts[j][0]) - sx(x), sy(pts[j][1]) - sy(y)) < 16) j--; const a = Math.atan2(sy(y) - sy(pts[j][1]), sx(x) - sx(pts[j][0])); og.save(); og.translate(sx(x), sy(y)); og.rotate(a); og.fillStyle = col; og.strokeStyle = '#0a0c0dd0'; og.lineWidth = 3; og.beginPath(); og.moveTo(0, 0); og.lineTo(-24, 12); og.lineTo(-18, 0); og.lineTo(-24, -12); og.closePath(); og.stroke(); og.fill(); og.restore(); } }
   /* the order arrow: soft glow, colour that brightens toward the goal, chevrons that flow along it, a sharp head and a target ring */
+  /* Turns the satellite tile into a flatter, map-like picture: water goes to one calm blue, land loses most colour
+     and is stepped into a few tones with a warm paper tint. Done once per tile when it loads. */
+  function mapStyle(img) {
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
+    try {
+      const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+      for (let i = 0; i < p.length; i += 4) {
+        const r = p[i], g = p[i + 1], b = p[i + 2], l = .3 * r + .59 * g + .11 * b;
+        if (b > r + 8 && b >= g - 4) { p[i] = 38 + l * .12; p[i + 1] = 72 + l * .14; p[i + 2] = 98 + l * .16; continue; }
+        const q = Math.round(l / 30) * 30, m = .86;
+        p[i] = (r * (1 - m) + q * m) * .82 + 48; p[i + 1] = (g * (1 - m) + q * m) * .82 + 44; p[i + 2] = (b * (1 - m) + q * m) * .78 + 30;
+      }
+      x.putImageData(d, 0, 0);
+    } catch (e) { return img; }
+    return c;
+  }
   function arrow(pts, col, T) {
     if (pts.length < 2) return; const P2 = pts.map(([x, y]) => [sx(x), sy(y)]), L = () => { og.beginPath(); P2.forEach(([x, y], i) => i ? og.lineTo(x, y) : og.moveTo(x, y)); };
     let len = 0; const seg = [0]; for (let i = 1; i < P2.length; i++) seg.push(len += hyp(P2[i][0] - P2[i - 1][0], P2[i][1] - P2[i - 1][1])); if (len < 6) return;
@@ -167,6 +184,7 @@
     if (flips.length) { og.save(); og.setTransform(view.s * dpr, 0, 0, view.s * dpr, (vw / 2 - view.x * view.s) * dpr, (vh / 2 - view.y * view.s) * dpr); og.clip(landP, 'evenodd'); for (const f of flips) { f.t += dt; og.globalAlpha = Math.max(0, .75 * (1 - f.t / .55)); og.fillStyle = '#fff'; og.fill(zp[f.z], 'evenodd'); } og.restore(); for (let i = flips.length; i--;) if (flips[i].t > .55) flips.splice(i, 1); }
     under(T, dt); for (const a of W.armies) if (a.side === me && a.path && a !== sel) curve([[a.x, a.y], ...a.path], a.rout > 0 ? '#ffffff70' : '#ffffffc0', 2.5, 0, [2, 7]);
     for (const [a, e] of tok) { if (!W.vis(a)) continue; const t = e._tr ||= []; if (a.path && a.path.length && !a.fight) { const l = t[t.length - 1]; if (!l || hyp(l[0] - a.x, l[1] - a.y) > 1.5) t.push([a.x, a.y]); if (t.length > 44) t.shift(); } else if (t.length) t.shift(); if (t.length < 2) continue; og.lineCap = 'butt'; og.strokeStyle = SIDE[a.side].col; for (let i = 1; i < t.length; i++) { og.globalAlpha = i / t.length * .75; og.lineWidth = 1 + i / t.length * 5; og.beginPath(); og.moveTo(sx(t[i - 1][0]), sy(t[i - 1][1])); og.lineTo(sx(t[i][0]), sy(t[i][1])); og.stroke(); } og.globalAlpha = 1; }
+    for (const [a] of tok) if (a !== sel && a.side === me && !a.dead && a.path?.length && !a.fight) arrow([[a.x, a.y], ...a.path], '#77e5ff', T);
     if (sel && !sel.dead && sel.side === me) { const r = (naval(sel) ? 160 : W.reach(sel)) * view.s; og.strokeStyle = '#ffffff30'; og.lineWidth = 1; og.setLineDash([2, 6]); og.beginPath(); og.arc(sx(sel.x), sy(sel.y), r, 0, 7); og.stroke(); og.setLineDash([]); if (sel.path) { const L = [[sel.x, sel.y], ...sel.path], [ex, ey] = L[L.length - 1], tx = `Arrives in ${travelTime(W.eta(sel, L))}`; arrow(L, '#8fe3ff', T); og.font = '600 14px "Saira Semi Condensed",Arial,sans-serif'; const w = og.measureText(tx).width + 20, bx = sx(ex) + 16, by = sy(ey) + 10; og.fillStyle = '#0d1418e8'; og.strokeStyle = '#8fe3ff70'; og.lineWidth = 1; og.beginPath(); og.roundRect(bx, by, w, 26, 13); og.stroke(); og.fill(); og.fillStyle = '#fff'; og.textAlign = 'left'; og.fillText(tx, bx + 9, by + 18.500); } }
     if (mode === 'army' && sel && stops.length) {
       const path = routePreview();
@@ -362,14 +380,16 @@
     const catalog = Object.values(UNIT).filter(u => !u.naval && !SPECIAL[u.id] && slot(me, u.id));
     const SECT = [['Infantry','inf',u=>u.c==='inf'||u.c==='at'],['Tanks','tank',u=>u.c==='tank'],['Artillery','art',u=>u.c==='art'&&!u.s],['Air defence','aa',u=>u.c==='aa'],['Air','ftr',u=>['ftr','bmb','car'].includes(u.c)&&!u.s],['Drones','drn',u=>u.c==='drn'&&!u.s],['Missiles','mis',u=>!!u.s]];
     const CONS = [['Factories','M3 21V10l5 3V10l5 3V7l8 4v10z',['arms','armorworks','missileworks','airworks','air',...(W.port(i)?['dockyard']:[])]],['Economy','M12 2v20M17 6H9.500a3.500 3.500 0 0 0 0 7h5a3.500 3.500 0 0 1 0 7H6',['farm','steel','hub','oil','fab']],['Power','M13 2 4 14h7l-1 8 9-12h-7z',['solar','gas','nuclear']],['Defence','M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z',['base','shield','radar','data','space']]];
-    const IC = { Produce:'M4 17l4-9h3l1 3h5l3 6zM7 17v3m10-3v3M12 8V4h5', Construct:'M3 21h18M5 21V9h6v12M13 21V4h6v17' };
+    const IC = { Produce:'M2 15h20l-2.500 4h-15zM5 15l1.500-4h9l1.500 4M9 11V8h6v3M15 9.500h7M4.500 19h15', Construct:'M14.500 3.500l6 6-2.500 2.500-6-6zM12 6l-9 9 3 3 9-9M17 6.500l-2 2' };
     const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
     const gl = k => `<svg class="gl" viewBox="0 0 24 24" aria-hidden="true">${GL[k] || ''}</svg>`;
     const left = b => Math.ceil((1 - b.made) * W.buildSeconds(b.k, me));
     const building_ = p.b.filter(b => b.made < 1);
     const uSecs = u => Math.ceil(3 * W.secs(u, me) / Math.max(1, W.lines(i, u)));
     const back = `<button class="back" data-province-tab="Home" aria-label="Back to ${esc(p.n)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${provinceTab}</button>`;
-    const uRow = u => { const need = needOf(u), k = W.cost(u), n = p.q.filter(q => q === u.id).length; return `<div class="pr ${need ? 'lock' : ''}"><i ${img(u.id)}></i><div class="pt"><b>${esc(u.name)}${n ? ` <em>${n} queued</em>` : ''}</b><span>${esc(u.role || CLASS[u.c].name)}</span>${need ? `<span class="warn">Needs ${need}</span>` : cost(k)}</div><div class="pa"><small>${svg('M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0')}${uSecs(u)} s</small>${need ? `<button disabled aria-label="${esc(u.name)} locked">${svg('M7 11V8a5 5 0 0 1 10 0v3M6 11h12v10H6z')}</button>` : `<button class="go ${W.can(me,k) ? '' : 'poor'}" data-buy="${u.id}">Produce</button>`}</div></div>`; };
+    const uRow = u => { const need = needOf(u), k = W.cost(u), n = p.q.filter(q => q === u.id).length; return `<div class="pr ${need ? 'lock' : ''}"><i ${img(u.id)}></i><div class="pt"><b>${esc(u.name)}${n ? ` <em>${n} queued</em>` : ''}</b><span>${esc(u.role || CLASS[u.c].name)}</span>${need && R.done.has(u.id) ? `<span class="warn">Needs ${need}</span>` : cost(k)}</div><div class="pa"><small>${svg('M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0')}${uSecs(u)} s</small>${need ? lockBtn(u) : `<button class="go ${W.can(me,k) ? '' : 'poor'}" data-buy="${u.id}">Produce</button>`}</div></div>`; };
+    const LK = svg('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5zM12 15v2');
+    const lockBtn = u => !R.done.has(u.id) ? `<button class="lk" data-research="${u.id}">${LK}Research</button>` : !W.lines(i, u) ? `<button class="lk" data-province-tab="Construct" data-sector-to="Factories">${svg('M3 21V10l5 3V10l5 3V7l8 4v10z')}Factory</button>` : `<button class="lk" disabled>${LK}${winged(u) && !W.localAirfield(i) ? 'Airport' : 'Metal'}</button>`;
     const bRow = k => { const B = BUILD[k], d = W.buildSeconds(k, me), n = p.b.filter(b => b.k === k).length, ok = free && W.can(me, B.cost); return `<div class="pr ${free ? '' : 'lock'}"><i ${img(k)}></i><div class="pt"><b>${B.name}${n ? ` <em>${n} here</em>` : ''}</b><span>${B.draw ? B.draw + ' GW' + (powerMargin < B.draw ? ' · power shortfall' : '') : B.power ? 'Makes ' + B.power + ' GW' : '&nbsp;'}</span>${cost(B.cost)}</div><div class="pa"><small>${svg('M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0')}${d ? d + ' s' : 'Instant'}</small><button class="go" data-add="${k}" ${ok ? '' : 'disabled'}>Build</button></div></div>`; };
     const status = (what, txt, pct) => `<button class="pbig" data-province-tab="${what}">${svg(IC[what])}<div><b>${what}</b><span>${txt}</span>${pct !== null ? `<u class="bar"><s style="width:${pct}%"></s></u>` : ''}</div></button>`;
     const cb = building_[0], nowSecs = now_ ? Math.max(1, Math.ceil((1 - (p.qt || 0)) * 3 * W.secs(UNIT[now_], me) / Math.max(.1, W.lines(i, UNIT[now_]) * (e.pw?.arms ?? 1)))) : 0;
@@ -596,7 +616,7 @@
     }
     if (d.troop) { const a = W.armies.find(q => q.id === +d.troop); if (a) { fly(a.x, a.y, Math.max(view.s, 1.1)); pickA(a); } return; }
     if ('roster' in d) { rosterArmy = rosterArmy===sel ? null : sel; return sheet(); }
-    if (d.provinceTab) { provinceTab = d.provinceTab; provinceItem = ''; sector = ''; box.querySelector('.districtBody')?.scrollTo(0, 0); return sheet(); } if (d.sector) { sector = d.sector; return sheet(); }
+    if (d.research) { shut(); location.hash = 'tree'; return; } if (d.provinceTab) { provinceTab = d.provinceTab; provinceItem = ''; sector = d.sectorTo || ''; box.querySelector('.districtBody')?.scrollTo(0, 0); return sheet(); } if (d.sector) { sector = d.sector; return sheet(); }
     if (d.inspect) { provinceItem = provinceItem === d.inspect ? '' : d.inspect; sheet(); box.querySelector('.assetDetail')?.scrollIntoView({block:'nearest'}); return; }
     if (d.declare) return askWar([d.declare], () => sheet());
 
