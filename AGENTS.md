@@ -127,7 +127,7 @@ python3 draw.py f22 stp                       # writes out/f22-s.svg, -t.svg, -p
 - Look at the result next to the F-22 on a grey-green background before copying it to `art/`. Check for missing panels, stray wheels, pilots and holes.
 - `K=8 python3 draw.py ...` sets the number of colours. More colours means more detail and bigger files. Aim for under about 60 KB a file.
 - Open aircraft models: the FGMEMBERS mirrors on GitHub. They are GPL. Add every new source to the credits in `index.html` and `README.md`.
-- `icons.py` traces the branch symbols (`GL` in `app.js`) from the same models.
+- Branch symbols (`GL` in `app.js`) are smooth curves traced from the unit drawings: `node tools/art/glyphs/render.js` then `python3 tools/art/glyphs/trace.py` (needs `pip install potracer`), paste `gl.json` into `GL`.
 - `reference/` holds the older Blender and Node scripts that made the soldiers, ground vehicles and the jets without a free model. They are kept to show how, and **do not run as they are**: they need Blender's `bpy`, the model folders and some helper files that are not here.
 - Real shapes only. If a shape is a stand-in, say so. Known stand-ins: Su-30, Su-35, J-16 and Su-34 share the Su-27 body, Ka-52 uses the Ka-50 body, the T-90S uses the T-72B3 drawing, mixed-buyer squads use the European ones. J-20, J-35, J-10C, JH-7, H-6K, Tu-160, Z-10, Y-20, Rafale and Gripen were shaped by hand from published sizes.
 

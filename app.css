@@ -292,3 +292,4 @@ header .pill,#dock{border-radius:8px;background:linear-gradient(170deg,#343c37f7
 header #who{border-top-right-radius:0;border-bottom-right-radius:0;box-shadow:var(--rim)}
 header #res{margin-left:-10px;border-top-left-radius:0;border-bottom-left-radius:0;border-left:1px solid #ffffff1f}
 @media(max-width:860px){header #clock{order:1;width:100%;flex:1 1 100%;justify-content:space-between}header #who{order:2;flex:none;height:48px;padding:0 8px 0 11px}header #who #whoN,header #who #whoK{display:none}header #res{order:3;flex:1;width:auto;min-width:0;margin-left:-8px}}
+.gl,.gi{fill-rule:evenodd}
