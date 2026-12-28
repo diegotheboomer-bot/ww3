@@ -3,7 +3,9 @@ from math import *
 from scipy import ndimage as nd
 from PIL import Image,ImageDraw
 Image.MAX_IMAGE_PIXELS=None;t0=time.time()
-G='../../../';W=15000;D=json.load(open(G+'geo.json'));k=W/D['w'];H=round(D['h']*k);L0,L1,B0,B1=-133,150,4,68
+import os
+G=os.environ.get('G','../../../');W=27000;  # 96 px per degree, the resolution of the detail layer
+D=json.load(open(G+'geo.json'));k=W/D['w'];H=round(D['h']*k);L0,L1,B0,B1=-133,150,4,68
 M=lambda b:np.degrees(np.log(np.tan(pi/4+np.radians(b)/2)))
 lon=L0+(np.arange(W)+.5)/W*(L1-L0);my=M(B1)-(np.arange(H)+.5)/H*(M(B1)-M(B0));lat=np.degrees(2*np.arctan(np.exp(np.radians(my)))-pi/2)
 gb=lambda a,s:nd.gaussian_filter(a,s,mode='nearest')
@@ -36,5 +38,6 @@ for y0 in range(0,H,600):
 X=X8;Image.fromarray(X[1000:2000,8000:9600]).save('satz.png')
 im=Image.fromarray(X);lo=im.resize((4096,round(4096*H/W)),Image.LANCZOS);lo.save(G+'base.jpg',quality=80,optimize=True,progressive=True);lo.resize((1900,round(1900*H/W))).save('satw.png')
 from concurrent.futures import ThreadPoolExecutor as T
-def tl(q): x,y=q;im.crop((x*1500,y*1587,x*1500+1500,min(H,y*1587+1587))).save(G+f'map/{x}-{y}.webp',quality=72,method=4)
-list(T(2).map(tl,[(x,y) for x in range(10) for y in range(3)]));print(X.shape,time.time()-t0)
+TW=W//10;TH=-(-H//3)
+def tl(q): x,y=q;im.crop((x*TW,y*TH,x*TW+TW,min(H,y*TH+TH))).save(G+f'map/{x}-{y}.webp',quality=74,method=4)
+list(T(3).map(tl,[(x,y) for x in range(10) for y in range(3)]));print(X.shape,time.time()-t0)

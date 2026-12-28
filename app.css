@@ -268,3 +268,23 @@ header .pill,#dock{border-radius:8px;background:linear-gradient(170deg,#343c37f7
 #sheet .help:empty{display:none}
 @media(max-width:860px){#sheet[data-mode=army] .orders{flex-wrap:nowrap}#sheet[data-mode=army] .orders button{flex:1 1 0;font-size:12px;padding:2px}}
 #sheet[data-mode=army] .stats small,.uc .st,.uc .vs small{font-size:12px}
+/* army symbol: glass plate, gradient tile with the branch silhouette, side colour underline */
+.army .n,.army.far .n,.army.mine .n{height:30px;gap:7px;padding:2px 10px 2px 2px;border-radius:9px;background:linear-gradient(180deg,#22384aee,#0b1721f2);color:#f4f9fc;border:1px solid #ffffff30;box-shadow:inset 0 1px #ffffff26,inset 0 -2px var(--c),0 3px 8px #000a;font:700 17px/1 var(--n);letter-spacing:.02em;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.army .n .nt,.army.far .n .nt{width:26px;height:26px;filter:drop-shadow(0 1px 1px #0008)}
+.army .nt .fr{fill:url(#gOwn);stroke:#ffffff8c;stroke-width:1.2}
+.army[data-relation=enemy] .nt .fr{fill:url(#gFoe)}.army[data-relation=contact] .nt .fr{fill:url(#gNeu)}
+.army .nt .gl{fill:#fff}
+.army[data-relation=enemy] .n{background:linear-gradient(180deg,#43221eee,#1c0d0bf2)}
+.army.sel .n,.army.mine:hover .n{box-shadow:inset 0 1px #ffffff26,inset 0 -2px var(--c),0 0 0 2px #8ce7ff,0 4px 14px #031522}
+/* status chips: glass card, icon tile, flag, label, time and a draining bar */
+#fx{gap:6px}
+#fx .fxc{position:relative;display:flex;align-items:center;gap:8px;min-height:38px;padding:4px 12px 6px 4px;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#1d2b33f0,#0e171df0);border:1px solid #ffffff22;border-left:0;box-shadow:inset 0 1px #ffffff1c,0 4px 12px #0007;font:600 14px var(--n);color:#e9eef1;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#fx .fxc .fi{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:linear-gradient(180deg,#4fb2e2,#1d6595);flex:none}
+#fx .fxc.bad .fi{background:linear-gradient(180deg,#f0806c,#a3342a)}
+#fx .fxc .fi svg{width:17px;height:17px;fill:#fff}
+#fx .fxc .pip{width:18px;height:18px;flex:none}#fx .fxc .pip img{width:18px;height:18px;border-radius:50%;object-fit:cover}
+#fx .fxc em{font-style:normal}#fx .fxc b{font:700 14px var(--n);color:#fff;margin-left:2px;font-variant-numeric:tabular-nums}
+#fx .fxc u{position:absolute;left:0;bottom:0;height:2px;background:#8fe3ff;transition:width 1s linear}#fx .fxc.bad u{background:#ff8d7a}
+#fx .fxc.bad{border-color:#ff8d7a40}#fx .gridAlert{pointer-events:auto;cursor:pointer;font-size:14px;color:#ffe3d8}
+#fx .wl{border-radius:12px;background:linear-gradient(180deg,#1d2b33f0,#0e171df0);border:1px solid #ffffff22;box-shadow:inset 0 1px #ffffff1c,0 4px 12px #0007;font-family:var(--n)}
+#fx{margin-left:10px}
