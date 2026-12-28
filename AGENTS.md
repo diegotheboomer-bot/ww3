@@ -185,3 +185,4 @@ Interface rules: works at 390, 768 and 1360 px wide with no sideways scrolling, 
 - Order mode: the panel becomes a slim top bar (`#sheet.cmd`).
 - Corners are cut to 4 to 10 px.
 - Releases: bump `?v=` in index.html, push main, then `git push origin main:gh-pages` (Pages serves gh-pages).
+- Tree tiers (`tierOf`, `chevs` in `app.js`): fighters are labelled by real generation (4th, 4.5, 5th: stealth = 5th, in service from 2000 = 4.5) with a level inside that generation; other branches use "Tier N" by position in the row. The same gold chevron badge marks the level everywhere (1 to 3 chevrons, a number above 3). The detail panel explains the tier in plain words for new players. There are no 6th-gen units because none is in service.
