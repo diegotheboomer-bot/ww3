@@ -168,3 +168,4 @@ Interface rules: works at 390, 768 and 1360 px wide with no sideways scrolling, 
 - This repository is public. Never commit keys, tokens or personal details.
 - The Claude artifact version of the game is a separate copy. Pushing here does not update it.
 - Flags are bundled into `flags.js` by `python3 tools/flags/bundle.py` (the game reads `FLAG`); rerun it after adding a file in `flags/`.
+- `index.html` links scripts and styles with `?v=` so phones and GitHub Pages load new files: bump it on every release (`V=$(date +%y%m%d%H%M); sed -i -E "s/((src|href)=\"[a-z]+\.(js|css))(\?v=[0-9]+)?\"/\1?v=$V\"/g" index.html`).
