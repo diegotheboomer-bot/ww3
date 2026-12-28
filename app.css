@@ -403,3 +403,4 @@ header #res{margin-left:-10px;border-top-left-radius:0;border-bottom-left-radius
 .tb svg{width:13px;height:7px;fill:none;stroke:#e8c98a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-top:-1px}.tb em{font:700 10px var(--f);color:#e8c98a;font-style:normal}
 #facts .tier{display:flex;gap:10px;align-items:flex-start;margin:8px 0 10px;padding:8px 10px;border:1px solid #e8c98a40;border-radius:5px;background:#e8c98a0d}
 #facts .tier .tb{display:flex;flex-direction:column-reverse;align-items:center;padding:5px 6px;border-radius:3px;background:#0b141a;border:1px solid #e8c98a66}#facts .tier b{display:block;font:600 15px var(--f);color:#f1dcae}#facts .tier span{font-size:13px;color:#c6d0d4;line-height:1.35}
+#tree .lnm{position:absolute;font:600 12px var(--f);letter-spacing:.08em;text-transform:uppercase;color:#9fb3bd;white-space:nowrap;pointer-events:none}

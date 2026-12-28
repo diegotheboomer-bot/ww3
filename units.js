@@ -157,7 +157,38 @@ const TYPE = {
   b: { rows: ['R', 'C'], perk: [['missile', 'Missiles and drones cost 20% less'], ['tank', 'Armour builds 25% faster'], ['power', 'Each city adds 1 GW more']], arms: .8, tank: 1.25, grid: 1 },
   c: { rows: ['M'], perk: [['coin', 'Cities earn 40% more'], ['swap', 'Better prices on the market'], ['shield', 'Air defence costs 20% less']], city: 1.4, deal: 1, aa: .8 }
 };
-const KIN = {}; for (const k in TYPE) KIN[k] = BRANCHES.map((_, b) => TYPE[k].rows.map(r => TREE[r][b].map(q => typeof q === 'string' ? q : q[0])));
+/* Research lines: each line is one job (same use), weakest first, ending with the best in real service. You must research a line in order.
+   Branches: Infantry, Armour, Artillery, Air defence, Fighters, Strike aircraft, Drones, Missiles, Transport. Line name, then ids. */
+const LINES = {
+  a: [[['Line infantry', 'usrifle', 'eurifle', 'stryker', 'boxer'], ['Anti-tank', 'nlaw', 'javelin', 'ussof', 'eusof']],
+      [['Infantry fighting vehicles', 'bradley', 'cv90'], ['Main battle tanks', 'm1a1', 'chal2', 'leclerc', 'leo2', 'sepv3']],
+      [['Guns', 'm777', 'caesar', 'm109a7', 'pzh'], ['Rockets', 'himars', 'm270']],
+      [['Short range', 'gepard', 'mshorad'], ['Long range', 'irist', 'sampt', 'patriot', 'thaad']],
+      [['Multirole', 'f16', 'mirage', 'gripen', 'rafale', 'f35'], ['Air superiority', 'typhoon', 'f15ex', 'f22']],
+      [['Ground attack', 'tornado', 'm2000d', 'a10'], ['Attack helicopters', 'tiger', 'ah64'], ['Strategic bombers', 'b1b', 'b2']],
+      [['Recon and strike', 'tb2', 'mq9'], ['Loitering munitions', 'switch', 'hx2'], ['One-way attack', 'liutyi', 'lucas']],
+      [['Ballistic', 'atacms', 'darkeagle'], ['Cruise', 'taurus', 'storm', 'jassm', 'mdcn', 'tomahawk', 'flamingo']],
+      [['Airlift', 'c130', 'a400m', 'c17']]],
+  b: [[['Line infantry', 'rurifle', 'cnrifle', 'btr82', 'zbl08'], ['Anti-tank', 'kornet', 'hj12', 'rusof', 'cnsof']],
+      [['Infantry fighting vehicles', 'bmp3', 'zbd04', 't15'], ['Main battle tanks', 't96a', 't72b3', 't80bvm', 't90m', 't99a']],
+      [['Guns', 'pcl181', 'msta', 'plz05'], ['Rockets', 'tos', 'tornados', 'phl16']],
+      [['Short range', 'pantsir', 'hq17'], ['Long range', 'hq16', 'buk', 'hq9', 's400']],
+      [['Multirole', 'mig29', 'j10c', 'su30', 'j16', 'j35'], ['Air superiority', 'su35', 'su57', 'j20']],
+      [['Ground attack', 'su25', 'jh7', 'su34'], ['Attack helicopters', 'z10', 'ka52'], ['Strategic bombers', 'h6k', 'tu160']],
+      [['Recon and strike', 'wl2', 'orion', 'gj11'], ['Loitering munitions', 'lancet'], ['One-way attack', 'sunflower', 'geran']],
+      [['Ballistic', 'iskander', 'df17', 'kinzhal', 'df26'], ['Cruise', 'kalibr', 'cj10', 'kh101', 'cj100']],
+      [['Airlift', 'il76', 'y20']]],
+  c: [[['Line infantry', 'mxrifle'], ['Anti-tank', 'kornet', 'mxsof']],
+      [['Main battle tanks', 'm1a1', 't90s', 'leclerc', 'leo2']],
+      [['Guns', 'm777', 'pzh'], ['Rockets', 'himars']],
+      [['Short range', 'pantsir'], ['Long range', 'patriot', 's400', 'thaad']],
+      [['Multirole', 'f16', 'mirage', 'su30', 'rafale']],
+      [['Ground attack', 'tornado'], ['Attack helicopters', 'ka52', 'ah64']],
+      [['Recon and strike', 'tb2', 'wl2'], ['One-way attack', 'sunflower']],
+      [['Ballistic', 'atacms'], ['Cruise', 'storm', 'brahmos']],
+      [['Airlift', 'c130', 'a400m', 'il76']]]
+};
+const KIN = {}, LINE = {}; for (const k in TYPE) { KIN[k] = LINES[k].map(B => B.map(l => l.slice(1))); LINE[k] = LINES[k].map(B => B.map(l => l[0])); }
 const SLOT = {}; for (const k in KIN) { SLOT[k] = {}; KIN[k].forEach((R, b) => R.forEach((r, i) => r.forEach((id, t) => SLOT[k][id] = { b, r: i, t, prev: r[t - 1] || null }))); }
 /* bloc, kind, own tree row, capital */
 const LAND = {
