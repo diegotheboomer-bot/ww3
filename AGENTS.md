@@ -167,3 +167,4 @@ Interface rules: works at 390, 768 and 1360 px wide with no sideways scrolling, 
 - Small, focused commits with a clear message. Do not commit `node_modules`, `tests/out`, or model files.
 - This repository is public. Never commit keys, tokens or personal details.
 - The Claude artifact version of the game is a separate copy. Pushing here does not update it.
+- Flags are bundled into `flags.js` by `python3 tools/flags/bundle.py` (the game reads `FLAG`); rerun it after adding a file in `flags/`.

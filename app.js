@@ -2,7 +2,7 @@
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], el = (t, c, h = '') => { const e = document.createElement(t); if (c) e.className = c; e.innerHTML = h; return e; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), W = World, testMode = new URLSearchParams(location.search).get('mode') === 'test', hyp = Math.hypot, num = n => Math.round(n).toLocaleString('en');
   const flagCodes = {U:'US', E:'FR', K:'GB', J:'JP', R:'RU', C:'CN', P:'IR', I:'IN', T:'TR'};
-  const pip = n => LAND[n] ? `<img class="countryFlag" src="flags/${flagCodes[n] || n}.${SVG_FLAG.has(n) ? 'svg' : 'png'}" alt="${esc(LAND[n].name)}">` : '' , X = '<button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>';
+  const pip = n => LAND[n] ? `<img class="countryFlag" src="${FLAG[flagCodes[n] || n] || ""}" alt="${esc(LAND[n].name)}">` : '' , X = '<button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>';
   const SIDE = { ...LAND, N: { name: 'Neutral', col: '#8b969c' } };
   /* one solid picture per branch. Friends sit on a blue square, enemies on a red diamond */
   const GL = {
