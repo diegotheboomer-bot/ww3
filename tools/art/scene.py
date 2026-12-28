@@ -110,6 +110,28 @@ def factories():
         for i in range(4):s.box(17+i*4,-5,0,3.6,7,3,(RD,GRY,OLV,YL)[i])
         s.save(k)
 
+def proposals():
+    for k in ('rail-foundry','assembly-court'):
+        s=Sc()
+        s.box(0,0,-.55,70,48,.5,CON)
+        if k=='rail-foundry':
+            for x in (-19,1):
+                hall(s,x,6,18,29,12,OLV,roof=STL)
+                for y in (-2,7,16):s.box(x,y,12.6,14,2,2,GLS)
+            for x in (-30,29):s.box(x,-14,0,2,5,16,YL)
+            s.box(0,-14,15,62,4,3,YL)
+            for y in (-17,-13):s.box(0,y,.1,69,.4,.3,STL)
+            for y in (0,10):tank_(s,23,y,5,11)
+        else:
+            for x in (-21,16):
+                arch(s,x,2,22,32,WHT)
+                for y in (-13,-4,5,14):s.box(x,y,8,7,1,1,GRY)
+            hall(s,-2,14,13,13,17,GRY,roof=STL)
+            s.box(-2,14,17,15,15,3,GLS)
+            s.box(-2,14,20,16,16,.6,WHT)
+            for y in (-16,-10,-4,2):s.box(-2,y,0,.4,4,.1,YL)
+        s.save(k)
+
 def logistics():
     for k in ('steel','farm','dockyard'):
         s=Sc()

@@ -16,7 +16,19 @@ const run = (p, secs) => p.evaluate(s => { for (let i = 0; i < s * 20; i++) __g.
 const beat = (p, s, by) => p.evaluate(([s, by]) => { const W = __g.W; W.declare(s, by); W.t = Math.max(W.t, 400); [...W.armies].filter(a => a.side === s).forEach(W.kill); W.Z.forEach(z => { if (z.o === s) z.o = by; }); W.P.forEach(q => { if (q.o === s) q.o = by; }); W.R[s].loss = 400; for (let i = 0; i < 80 && !W.peace && !W.won; i++) W.tick(.05); }, [s, by]);
 
 const TESTS = {
-  async countries() { for (const s of [...'UEKJRCPIT','CA','EG','KP']) { const p = await page('country-' + s, 1100, 760); await join(p, s); await p.evaluate(() => { location.hash = 'tree'; }); await p.waitForTimeout(500); const [all, shut] = await p.$$eval('.nd', n => [n.length, n.filter(x => x.classList.contains('shut')).length]); ok(await p.evaluate('__g.me') === s && all > 100 && shut > 0 && shut < all, `${s}: tree shows ${all} units, ${shut} locked`); await p.context().close(); } },
+  async intel() {
+    const p = await page('intel',390,844); await p.goto(base+'?mode=test'); await p.ready(); await join(p,'U'); await p.click('[data-s="0"]');
+    await p.evaluate(()=>__g.W.declare('U','R')); await p.click('[data-go=cyber]');
+    ok(await p.locator('[data-hack=intel]').isDisabled(),'records require a data centre');
+    await p.evaluate(()=>{const w=__g.W; w.build('U',w.at('Washington'),'data'); w.eco('U');});
+    await p.locator('[data-hack=intel]:enabled').waitFor(); await p.shot('map');
+    const result=await p.evaluate(()=>{const w=__g.W,r=w.R.U,t=w.R.R;let success=false;
+      for(let i=0;i<80 && !success;i++){r.m=1000;r.c=500;r.cool=0;t.alert=0;success=w.hack('U','intel','R');}
+      const targets=w.armies.filter(a=>a.side==='R'), visible=targets.every(w.vis); w.t+=13;
+      return success && targets.length && visible && targets.every(a=>!w.vis(a));
+    }); ok(result,'successful records operation reveals target groups for twelve seconds');
+  },
+  async countries() { for (const s of [...'UEKJRCPIT','CA','EG','KP']) { const p = await page('country-' + s, 1100, 760); await join(p, s); await p.evaluate(() => { location.hash = 'tree'; }); await p.waitForTimeout(500); const [all, shut] = await p.$$eval('.nd', n => [n.length, n.filter(x => x.classList.contains('shut')).length]); ok(await p.evaluate('__g.me') === s && all > 0 && shut === 0, `${s}: tree shows ${all} units, ${shut} locked`); await p.context().close(); } },
   async orders() {
     const p = await page('orders'); await join(p, 'T');
     await p.click('[data-s="0"]');

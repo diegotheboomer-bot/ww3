@@ -13,6 +13,7 @@ const foes = s => [...(enemies.get(s) || [])];
 const CAPITAL = Object.fromEntries(ALL.map(s => [s, LAND[s].cap])), WILL = { cap: 44, city: 56, army: 25, dark: 19 }, MARKET = { o: [4, 20], c: [9, 10] };
 const GROUP = { steel: "fab", dockyard: "arms", armorworks: 'arms', airworks: 'arms', missileworks: 'arms', hub: 'fab', arms: 'arms', fab: 'fab', oil: 'fab', data: 'fab', base: 'def', shield: 'def', air: 'def', radar: 'def', space: 'fab' };
 const HACK = {
+  intel: {name:'Military records', what:'Reveal opposing ground and naval groups', sec:12, cost:{m:85,c:12}},
   grid: { name: 'Cut the grid', what: 'Their power drops by 30%', sec: 30, cost: { m: 70, c: 6 } },
   radar: { name: 'Blind radars', what: 'Their radars see half as far and air defence misses more', sec: 20, cost: { m: 80, c: 8 } },
   bank: { name: 'Freeze banks', what: 'Their income drops by 30%', sec: 35, cost: { m: 50, c: 5 } },
@@ -263,7 +264,7 @@ const World = (() => {
   function shell(a, dt) { if (!enemies.get(a.side)?.size || a.fight || a.rout > 0 || (a.sh -= dt) > 0) return; const n = a.units.filter(u => UNIT[u[0]].c === 'art').reduce((s, u) => s + u[1], 0); a.sh = 3.5; if (!n) return; let e = null, d = 112; for (const b of W.armies) if (foe(b.side, a.side) && !(b.rout > 0)) { const q = hyp(a.x - b.x, a.y - b.y); if (q < d) { d = q; e = b; } } if (e) { strikeArmy(e, n * 1.7); W.on('shell', { a, e, n }); } }
 
   /* ---------- hacks */
-  W.hack = (s, k, to) => { const h = HACK[k], R = W.R[s]; if (R.cool > 0 || !W.can(s, h.cost) || k === 'steal' && !R.work) return null; pay(s, h.cost); R.cool = 26; if (k === 'shield') { R.fx.shield = h.sec; return true; } const T = W.R[to], ok = rnd() < hackOdds(T, k); T.alert = Math.min(3, T.alert + 1); if (ok) k === 'steal' ? R.wt += .2 : T.fx[k] = h.sec; else R.cool += 10; W.on('hack', { s, k, to, ok }); return ok; };
+  W.hack = (s, k, to) => { const h = HACK[k], R = W.R[s]; if (k==='intel' && (!R.e.data || !foe(s,to) || s!==W.me)) return null; if (R.cool > 0 || !W.can(s, h.cost) || k === 'steal' && !R.work) return null; pay(s, h.cost); R.cool = 26; if (k === 'shield') { R.fx.shield = h.sec; return true; } const T = W.R[to], ok = rnd() < hackOdds(T, k); T.alert = Math.min(3, T.alert + 1); if (ok && k==='intel') W.armies.filter(a=>a.side===to).forEach(a=>a.seen=W.t); else if (ok) k === 'steal' ? R.wt += .2 : T.fx[k] = h.sec; else R.cool += 10; W.on('hack', { s, k, to, ok }); return ok; };
 
   /* ---------- computer players */
   function think(s) {
