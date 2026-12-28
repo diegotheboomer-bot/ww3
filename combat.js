@@ -9,7 +9,11 @@ const CLASS = {
   ftr: { name: 'Fighters', kind: 'planes', hp: 20, atk: { people: 1.5, armour: 1, planes: 8 }, tip: 'Clear the sky for everyone else.' },
   bmb: { name: 'Strike aircraft', kind: 'planes', hp: 24, atk: { people: 8, armour: 8, planes: .5 }, tip: 'Hit anything on the ground. Need cover.' },
   drn: { name: 'Combat drones', kind: 'planes', hp: 9, atk: { people: 3.5, armour: 8, planes: 0 }, tip: 'Cheap armour hunters. Easy to shoot down.' },
-  car: { name: 'Cargo planes', kind: 'planes', hp: 22, atk: { people: 0, armour: 0, planes: 0 }, tip: 'Feed cut-off armies and forward airports.' }
+  car: { name: 'Cargo planes', kind: 'planes', hp: 22, atk: { people: 0, armour: 0, planes: 0 }, tip: 'Feed cut-off armies and forward airports.' },
+  aew: { name: 'Radar planes', kind: 'planes', hp: 24, atk: { people: 0, armour: 0, planes: 0 }, tip: 'See far, and make fighters and air defence near them shoot better.' },
+  ship: { name: 'Warships', kind: 'ships', sea: 1, hp: 60, atk: { ships: 9, subs: 8, people: 3, planes: 6 }, tip: 'Hold the sea, shoot down aircraft, shell the coast.' },
+  sub: { name: 'Submarines', kind: 'subs', sea: 1, hp: 32, atk: { ships: 16, subs: 9 }, tip: 'Hidden until a ship or sub hunter gets close.' },
+  usv: { name: 'Sea drones', kind: 'ships', sea: 1, hp: 9, atk: { ships: 8, subs: 3 }, tip: 'Cheap. Dangerous in packs.' }
 };
 /* Weapons you launch across the map. stop = chance that one interceptor kills it. Game values, guided by reported
    interception rates: most drones and cruise missiles are stopped, few ballistic missiles are. */
@@ -19,7 +23,9 @@ const STRIKE = {
   ballistic: { name: 'Ballistic missile', stop: .2, dmg: 36, wreck: 10, cost: 60, secs: 7 },
   hypersonic: { name: 'Hypersonic missile', stop: .1, dmg: 44, wreck: 13, cost: 85, secs: 9 }
 };
-const KINDS = { people: 'troops', armour: 'armour', planes: 'aircraft' };
+const KINDS = { people: 'troops', armour: 'armour', planes: 'aircraft' }, SEAKINDS = { ships: 'ships', subs: 'submarines', planes: 'aircraft' };
+/* sub hunters hit harder below the water, one-way drone boats hit once and hard */
+const atkOf = (g, kind) => (CLASS[g.c].atk[kind] || 0) * (kind === 'subs' ? UNIT[g.id].asw || 1 : 1) * (UNIT[g.id].ram && kind === 'ships' ? 2 * UNIT[g.id].ram : 1);
 const GROUND = { plains: { name: 'Plains', cover: 0 }, hills: { name: 'Mountains', cover: .25 }, city: { name: 'City', cover: .35 } };
 const classOf = u => u.c;
 /* chance for one air defence unit to stop a weapon: missile-defence systems are far better against ballistic ones */
@@ -43,8 +49,9 @@ const Combat = {
   round(f, rnd = Math.random) {
     if (f.over !== null) return []; const shots = [], pend = []; f.round++;
     for (const i of [0, 1]) for (const g of f.s[i]) {
-      if (g.hp <= 0) continue; const T = f.s[1 - i].filter(t => t.hp > 0), w = T.map(t => CLASS[g.c].atk[t.kind] ** 2 * t.hp), W = w.reduce((a, b) => a + b, 0); if (!W) continue;
-      T.forEach((t, j) => { const cover = i === 0 && t.kind !== 'planes' ? 1 - GROUND[f.ground].cover : 1, d = CLASS[g.c].atk[t.kind] * g.k * Combat.count(g) * w[j] / W * .26 * cover * f.luck[i] * Combat.edge(f, i) * (.85 + rnd() * .3); if (d > .05) { shots.push({ side: i, g, t, d, strong: CLASS[g.c].atk[t.kind] >= 5, weak: CLASS[g.c].atk[t.kind] <= 1.5 }); pend.push([t, d]); } });
+      if (g.hp <= 0) continue; const T = f.s[1 - i].filter(t => t.hp > 0), w = T.map(t => atkOf(g, t.kind) ** 2 * t.hp), W = w.reduce((a, b) => a + b, 0); if (!W) continue;
+      T.forEach((t, j) => { const cover = i === 0 && t.kind !== 'planes' ? 1 - GROUND[f.ground].cover : 1, d = atkOf(g, t.kind) * g.k * Combat.count(g) * w[j] / W * .26 * cover * f.luck[i] * Combat.edge(f, i) * (.85 + rnd() * .3); if (d > .05) { shots.push({ side: i, g, t, d, strong: atkOf(g, t.kind) >= 5, weak: atkOf(g, t.kind) <= 1.5 }); pend.push([t, d]); } });
+      if (UNIT[g.id].ram) pend.push([g, g.unit * Math.max(1, Combat.count(g) * .5)]); // a boat that rams is gone
     }
     pend.forEach(([t, d]) => t.hp = Math.max(0, t.hp - d)); const a = Combat.part(f.s[0]) > BREAK, d = Combat.part(f.s[1]) > BREAK;
     if (!a || !d || !shots.length || f.round > 60) f.over = !d && a ? 0 : 1; // a draw leaves the defender in place
@@ -57,5 +64,5 @@ const Combat = {
 };
 
 /* who beats whom, as shown on unit cards */
-const BEATS = { inf: ['at', 'aa'], at: ['tank'], tank: ['inf', 'aa'], art: ['inf', 'at'], aa: ['ftr', 'bmb', 'drn', 'msl'], ftr: ['bmb', 'drn', 'car'], bmb: ['tank', 'art', 'inf'], drn: ['tank', 'art'], car: [], owa: ['aa'], msl: ['base', 'art'] };
-const FEARS = { inf: ['tank', 'art'], at: ['inf', 'art'], tank: ['at', 'drn', 'bmb'], art: ['bmb', 'drn'], aa: ['tank', 'owa'], ftr: ['aa'], bmb: ['ftr', 'aa'], drn: ['aa', 'ftr'], car: ['ftr', 'aa'], owa: ['aa', 'ftr'], msl: ['aa'] };
+const BEATS = { inf: ['at', 'aa'], at: ['tank'], tank: ['inf', 'aa'], art: ['inf', 'at'], aa: ['ftr', 'bmb', 'drn', 'msl'], ftr: ['bmb', 'drn', 'car', 'aew'], bmb: ['tank', 'art', 'inf'], drn: ['tank', 'art'], car: [], aew: [], ship: ['usv', 'sub', 'drn'], sub: ['ship'], usv: ['ship'], owa: ['aa'], msl: ['base', 'art'] };
+const FEARS = { inf: ['tank', 'art'], at: ['inf', 'art'], tank: ['at', 'drn', 'bmb'], art: ['bmb', 'drn'], aa: ['tank', 'owa'], ftr: ['aa'], bmb: ['ftr', 'aa'], drn: ['aa', 'ftr'], car: ['ftr', 'aa'], aew: ['ftr', 'aa'], ship: ['sub', 'usv', 'bmb'], sub: ['ship'], usv: ['ship', 'bmb'], owa: ['aa', 'ftr'], msl: ['aa'] };

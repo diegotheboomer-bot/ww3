@@ -1,7 +1,7 @@
 /* Economy data. Power is a balance (made against used, in GW); money, oil and chips are stocks. All numbers are game values.
    make/use are per day; power and draw are GW. */
 const BUILD = {
-  dockyard: { name:'Naval yard', what:'Coastal production site for surface ships and submarines.', cost:{m:150,c:5}, secs:20, draw:2 },
+  dockyard: { name:'Shipyard', what:'Builds warships, submarines and sea drones.', cost:{m:150,c:5}, secs:20, draw:2 },
   steel: { name: 'Metal works', what: 'Produces metal. Trucks deliver it to factories in other provinces.', cost: { m: 90 }, secs: 16, draw: 1 },
   farm: { name: 'Farm', what: 'Produces 18 food per day to supply your troops.', cost: { m: 65 }, secs: 12, food: 18 },
   armorworks: { name: 'Tank plant', what: 'Build tanks, artillery and air defence.', cost: { m: 115, c: 4 }, secs: 15, draw: 2 },
@@ -23,6 +23,6 @@ const BUILD = {
 };
 for (const k in BUILD) Object.assign(BUILD[k], { id: k, n: 'U', m: { k: 'bld', j: k }, hp: 70 });
 const RICH = { o: ['Houston', 'Calgary', 'Kazan', 'Omsk', 'Novosibirsk', 'Oslo', 'Harbin', 'Urumqi', 'Bucharest', 'Shiraz'], c: ['Taipei', 'Seoul', 'Tokyo', 'Los Angeles', 'Shanghai', 'Berlin'] };
-const COST = { inf: { m: 22 }, at: { m: 30, c: 2 }, art: { m: 42, o: 6, c: 2 }, aa: { m: 46, c: 8 }, tank: { m: 58, o: 14, c: 4 }, ftr: { m: 62, o: 18, c: 11 }, bmb: { m: 68, o: 20, c: 10 }, drn: { m: 26, c: 5 }, car: { m: 56, o: 14, c: 6 } };
-const SECS = { inf: 4, at: 5, art: 6, aa: 7, tank: 9, ftr: 9, bmb: 11, drn: 4, car: 9 };
+const COST = { inf: { m: 22 }, at: { m: 30, c: 2 }, art: { m: 42, o: 6, c: 2 }, aa: { m: 46, c: 8 }, tank: { m: 58, o: 14, c: 4 }, ftr: { m: 62, o: 18, c: 11 }, bmb: { m: 68, o: 20, c: 10 }, drn: { m: 26, c: 5 }, car: { m: 56, o: 14, c: 6 }, aew: { m: 105, o: 24, c: 26 }, ship: { m: 150, o: 30, c: 16 }, sub: { m: 165, o: 22, c: 20 }, usv: { m: 34, o: 3, c: 6 } };
+const SECS = { inf: 4, at: 5, art: 6, aa: 7, tank: 9, ftr: 9, bmb: 11, drn: 4, car: 9, aew: 16, ship: 24, sub: 26, usv: 6 };
 const ARMS = { drone: { m: 11, c: 1 }, cruise: { m: 36, c: 7 }, ballistic: { m: 52, c: 9 }, hypersonic: { m: 76, c: 16 } };
