@@ -1,7 +1,7 @@
 /* Plays whole wars without a screen and checks the rules hold. Usage: node tests/sim.js [wars=4] [minutes=9]
    Fails on any exception, negative or broken stock, empty army, plane inside an army, or a save that does not load back the same. */
 const fs = require('fs'), vm = require('vm'), d = __dirname + '/../', wars = +process.argv[2] || 4, mins = +process.argv[3] || 9;
-vm.runInThisContext(['units', 'economy', 'combat', 'world', 'air'].map(f => fs.readFileSync(d + f + '.js', 'utf8')).join('\n') + '\n;globalThis.W=World;globalThis.GAME={ALL,UNIT,winged,foe,CAPITAL,rifle,LAND,BRANCHES,rowsOf,roster,Combat}');
+vm.runInThisContext(['units', 'economy', 'combat', 'world', 'air'].map(f => fs.readFileSync(d + f + '.js', 'utf8')).join('\n') + '\n;globalThis.W=World;globalThis.GAME={ALL,UNIT,winged,foe,CAPITAL,rifle,LAND,BRANCHES,rowsOf,roster,LINES,Combat}');
 const txt = fs.readFileSync(d + 'geo.json'), out = [], bad = (c, m) => { if (c) throw new Error(m); };
 function check() {
   for (const s of GAME.ALL) for (const k of ['m', 'o', 'c']) bad(!isFinite(W.R[s][k]) || W.R[s][k] < -1e-6, `${s} has ${W.R[s][k]} of ${k}`);
@@ -45,8 +45,10 @@ if (inland >= 0) {
   for (let i=0;i<60;i++) W.tick(.05); bad(!W.cars.some(c=>c.k==='ship'),'inland hull has no transport');
   for (let i=0;i<8000 && W.cars.some(c=>c.k==='ship');i++) W.tick(.05); bad(W.armies.filter(a=>a.units.some(u=>u[0]==='perry')).reduce((q,a)=>q+W.size(a),0)!==2,'inland hull never reached the water');
 }
+// Research lines hold exactly the units of a type's own nations.
+for (const [k, own] of [['a','UE'],['b','RC']]) { const all = Object.values(GAME.UNIT).filter(u=>own.includes(u.n) && u.b < 10).map(u=>u.id).sort(), have = GAME.LINES[k].flat().flatMap(l=>l.slice(1)).sort(); bad(all.join() !== have.join(), `lines of type ${k} miss or repeat a unit: ${all.filter(i=>!have.includes(i))} / ${have.filter((i,n)=>!all.includes(i) || have[n-1]===i)}`); }
 // Every navy is its own, and every branch runs from weakest to best.
-for (const s of GAME.ALL) GAME.BRANCHES.forEach((name,b)=>GAME.rowsOf(s,b).forEach(r=>{ bad(r.length < 3 || r.some(id=>!GAME.UNIT[id]), `${s} ${name} is too short`); if (!'IT'.includes(GAME.LAND[s].row === 'M' ? 'T' : '-')) r.forEach((id,i)=>bad(i && GAME.UNIT[id].q < GAME.UNIT[r[i-1]].q, `${id} is weaker than the step before it`)); }));
+for (const s of GAME.ALL) GAME.BRANCHES.forEach((name,b)=>GAME.rowsOf(s,b).forEach(r=>{ bad(r.length < 2 || r.some(id=>!GAME.UNIT[id]), `${s} ${name} is too short`); if (!'IT'.includes(GAME.LAND[s].row === 'M' ? 'T' : '-')) r.forEach((id,i)=>bad(i && GAME.UNIT[id].q < GAME.UNIT[r[i-1]].q, `${id} is weaker than the step before it`)); }));
 bad(GAME.roster('C').includes('burke3') || GAME.roster('U').includes('t055') || !GAME.roster('C').includes('t055'), 'mixed navies');
 W.instant = false;
 W.reset();

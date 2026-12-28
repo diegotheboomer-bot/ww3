@@ -154,7 +154,7 @@ const TREE = {
   M: [
     [['mxrifle', 'inf', 'Rifle squad', 2019, 'On foot', 'SIG716 and AK-203 rifles', 'Takes and holds ground', M({ gun: 'm4' }), { art: 'eurifle' }], 'kornet', 'btr82',
      ['mxsof', 'at', 'FPV drone team', 2025, 'On foot', 'FPV attack drones, about 10 km', 'Special forces who fly bomb drones into tanks', M({ gun: 'sof' }), { art: 'eusof' }]],
-    [['t90s', 'tank', 'T-90S Bhishma', 2004, '60 km/h', '125 mm 2A46M', 'Russian design, built in India', G('mbt', { t: 'russ', era: 1 })], 'm1a1', 'leclerc', 'leo2'],
+    ['m1a1', ['t90s', 'tank', 'T-90S Bhishma', 2004, '60 km/h', '125 mm 2A46M', 'Russian design, built in India', G('mbt', { t: 'russ', era: 1 })], 'leclerc', 'leo2'],
     ['m777', 'pzh', 'himars', ['k9', 'art', 'K9 Vajra-T', 2018, '67 km/h', '155 mm L52, 40 km', 'Korean gun, built in India', G('spg', {})]], ['pantsir', 'patriot', 'thaad', 's400'], ['mirage', 'f16', 'su30', 'rafale'], ['jaguar', 'tornado', 'ka52', 'ah64'],
     ['tb2', 'wl2', 'sunflower', ['akinci', 'drn', 'Bayraktar Akıncı', 2021, '360 km/h', 'About 1.5 t of missiles and bombs', 'Heavy Turkish drone with twin propellers', D('akinci')], ['kizilelma', 'drn', 'Bayraktar Kızılelma', 2022, 'About Mach 0.9', 'Missiles carried inside', 'Turkish jet drone built for air combat', D('kizilelma'), { proto: 1 }]],
     [['som', 'msl', 'SOM', 2012, 'High subsonic', '230 kg warhead', 'Turkish cruise missile dropped by jets', X('storm', {}), S(250, 950, 'cruise', { art: 'taurus' })], 'storm', 'atacms', ['brahmos', 'msl', 'BrahMos', 2007, 'Mach 2.8', '200 to 300 kg warhead', 'Indian and Russian supersonic cruise missile', X('fast', { L: 8.4, r: .35 }), S(450, 3400, 'cruise')]], ['cn235', 'c130', 'il76', 'c17', 'a400m'],
@@ -171,7 +171,7 @@ TREE.E.push([['e3f', 'aew', 'E-3F SDCA', 1991, '850 km/h', 'APY-2 radar, over 40
 TREE.R.push([['tu126', 'aew', 'Tu-126', 1965, '790 km/h', 'Liana radar', 'First Soviet radar plane, long retired', J('aew'), { eye: 270 }], ['a50', 'aew', 'A-50', 1984, '800 km/h', 'Shmel radar', 'Radar dome on an Il-76', J('aew'), { eye: 320 }], ['a50u', 'aew', 'A-50U', 2012, '800 km/h', 'Shmel-M radar, digital', 'Main Russian radar plane, few left', J('aew'), { eye: 360 }], ['a100', 'aew', 'A-100 Premier', 2017, '800 km/h', 'Premier radar', 'Planned successor, still in testing', J('aew'), { eye: 410, deep: 1, proto: 1 }]]);
 TREE.C.push([['kj200', 'aew', 'KJ-200', 2005, '550 km/h', 'Radar beam on a Y-8', 'Light radar plane', J('aew'), { eye: 290 }], ['kj2000', 'aew', 'KJ-2000', 2004, '800 km/h', 'Fixed radar dome, 470 km', 'Large radar plane on an Il-76', J('aew'), { eye: 365 }], ['kj500', 'aew', 'KJ-500', 2014, '550 km/h', 'Fixed radar dome, 470 km', 'The most numerous Chinese radar plane', J('aew'), { eye: 380 }], ['kj500a', 'aew', 'KJ-500A', 2020, '550 km/h', 'Fixed radar dome, 470 km', 'Refuels in the air and stays up longer', J('aew'), { eye: 395 }], ['kj600', 'aew', 'KJ-600', 2020, 'Propeller speed', 'Radar for aircraft carriers', 'Carrier radar plane, few details public', J('aew'), { eye: 405, deep: 1, proto: 1 }]]);
 /* Fighting quality, 1 to 1.35. Newer usually means better; these are set by hand where the year misleads. Game values. */
-const GRADE = { cnrifle: 1, hj12: 1.07, zbl08: 1.15, cnsof: 1.22, eurifle: 1, nlaw: 1.07, okhotnik: 1.22, orion: 1, lancet: 1.08, geran: 1.12, yfq42: 1.22, mq9: 1.08, switch: 1.11, lucas: 1.13, gj11: 1.22, sunflower: 1.1, wl2: 1.13, sancar: 1.2,
+const GRADE = { t90s: 1.15, cnrifle: 1, hj12: 1.07, zbl08: 1.15, cnsof: 1.22, eurifle: 1, nlaw: 1.07, okhotnik: 1.22, orion: 1, lancet: 1.08, geran: 1.12, yfq42: 1.22, mq9: 1.08, switch: 1.11, lucas: 1.13, gj11: 1.22, sunflower: 1.1, wl2: 1.13, sancar: 1.2,
   m60a3: .94, avenger: 1, mshorad: 1.08, patriot: 1.17, thaad: 1.23, gepard: 1, skyranger: 1.07, irist: 1.15, sampt: 1.22, pantsir: 1.02, buk: 1.1, s350: 1.16, s400: 1.23, pgz09: 1, hq17: 1.06, hq16: 1.11, hq22: 1.16, hq9: 1.23, tu160: 1.23, s340: 1, e3f: 1.08, emb145: 1.12, globaleye: 1.23, e2c: 1, e3: 1.09, e3g: 1.16, e2d: 1.23, kj200: 1, kj2000: 1.06,
   zumwalt: 1.14, burke1: 1.07, burke2a: 1.11, perry: 1, burke3: 1.27, lafayette: 1, f125: 1.05, horizon: 1.13, fremm: 1.18, fdi: 1.23, type23: 1, type31: 1.07, type45: 1.17, type26: 1.23, mogami: 1.13, maya: 1.25, asagiri: 1, takanami: 1.07, t053: .96, t054a: 1.04, t054b: 1.1, t052d: 1.18, t055: 1.29, rajput: 1, shivalik: 1.07, nilgiri: 1.14, kolkata: 1.17, visakh: 1.23, yavuz: 1, ada: 1.04, barbaros: 1.09, istanbul: 1.18, alvand: .9, jamaran: .95, sahand: 1, dena: 1.04,
   losangeles: 1.05, virginia: 1.14, ohio: 1.17, seawolf: 1.23, virginia5: 1.3, ghadir: .8, nahang: .84, fateh: .92, tareq: 1.02, triomphant: 1.13, scorpene: 1.06, rubis: 1, suffren: 1.23, sindhu: 1, shishumar: 1.03, kalvari: 1.1, arihant: 1.17, borei: 1.15, yasen: 1.21, yasenm: 1.26, akula: 1.08, kilo: 1, f16: 1.05, f22: 1.35, f35: 1.32, f15ex: 1.2, j20: 1.27, j35: 1.25, su57: 1.22, su35: 1.17, su30: 1.1, j16: 1.15, j10c: 1.12, typhoon: 1.2, rafale: 1.2, gripen: 1.18, mirage: 1.02, mig29: 1, m1a1: 1.12, bradley: 1, sepv3: 1.28, leo2: 1.28, leclerc: 1.18, chal2: 1.18, cv90: 1, bmp3: 1, t72b3: 1.05, t80bvm: 1.13, t90m: 1.2, t96a: 1.02, zbd04: 1, t99a: 1.2, t15: 1.05, b2: 1.3, b1b: 1.15, ah64: 1.2, a10: 1.1 };
@@ -225,7 +225,35 @@ const TYPE = {
   b: { rows: ['R', 'C'], perk: [['missile', 'Missiles and drones cost 20% less'], ['tank', 'Armour builds 25% faster'], ['power', 'Each city adds 1 GW more']], arms: .8, tank: 1.25, grid: 1 },
   c: { rows: ['M'], perk: [['coin', 'Cities earn 40% more'], ['swap', 'Better prices on the market'], ['shield', 'Air defence costs 20% less']], city: 1.4, deal: 1, aa: .8 }
 };
-const KIN = {}; for (const k in TYPE) KIN[k] = BRANCHES.slice(0, 10).map((_, b) => TYPE[k].rows.map(r => (TREE[r][b] || []).map(q => typeof q === 'string' ? q : q[0])));
+/* Research lines: each line is one job, weakest first, ending with the best in real service. You must research a line in order.
+   Same branch order as BRANCHES. Line name, then ids. Type c buys from everyone and has few units, so each branch is one long line there (from TREE.M). */
+const LINES = {
+  a: [[['Line infantry', 'usrifle', 'eurifle', 'stryker', 'boxer'], ['Anti-tank and special forces', 'nlaw', 'javelin', 'ussof', 'eusof']],
+      [['Infantry fighting vehicles', 'bradley', 'cv90'], ['Main battle tanks', 'm60a3', 'm1a1', 'chal2', 'leclerc', 'leo2', 'sepv3']],
+      [['Guns', 'm109a6', 'm777', 'caesar', 'pzh', 'm109a7', 'rch155'], ['Rockets', 'm270', 'himars']],
+      [['Short range', 'avenger', 'gepard', 'skyranger', 'mshorad'], ['Long range', 'irist', 'sampt', 'patriot', 'thaad']],
+      [['Multirole', 'f16', 'mirage', 'gripen', 'rafale', 'f35'], ['Air superiority', 'typhoon', 'f15ex', 'f22']],
+      [['Close support', 'jaguar', 'a10', 'tiger', 'ah64'], ['Deep strike and bombers', 'tornado', 'm2000d', 'b1b', 'b2']],
+      [['Recon and strike', 'harfang', 'mq1', 'tb2', 'mq9', 'yfq42'], ['One-way attack', 'switch', 'liutyi', 'lucas', 'hx2']],
+      [['Ballistic and hypersonic', 'atacms', 'darkeagle'], ['Cruise', 'taurus', 'storm', 'jassm', 'mdcn', 'tomahawk', 'flamingo']],
+      [['Tactical airlift', 'c160', 'cn235', 'c295', 'c130h', 'c130'], ['Heavy airlift', 'a400m', 'c17', 'c5m']],
+      [['Propeller radar planes', 's340', 'e2c', 'e2d'], ['Jet radar planes', 'e3f', 'e3', 'emb145', 'e3g', 'globaleye']]],
+  b: [[['Line infantry', 'rurifle', 'cnrifle', 'btr82', 'zbl08'], ['Anti-tank and special forces', 'kornet', 'hj12', 'rusof', 'cnsof']],
+      [['Infantry fighting vehicles', 'bmp3', 'zbd04', 't15'], ['Main battle tanks', 't96a', 't72b3', 't80bvm', 't90m', 't99a']],
+      [['Guns', 'msta', 'plz05', 'pcl181', 'koalitsiya'], ['Rockets', 'phl03', 'tos', 'tornados', 'phl16']],
+      [['Short range', 'pgz09', 'pantsir', 'hq17'], ['Long range', 'hq16', 'buk', 'hq22', 's350', 'hq9', 's400']],
+      [['Multirole', 'mig29', 'j10c', 'su30', 'j16', 'j35'], ['Air superiority', 'su35', 'su57', 'j20']],
+      [['Close support', 'su25', 'z10', 'ka52'], ['Deep strike and bombers', 'jh7', 'h6k', 'su34', 'h6n', 'tu160']],
+      [['Recon and strike', 'wl1', 'orion', 'wl2', 'okhotnik', 'gj11'], ['One-way attack', 'lancet', 'sunflower', 'geran']],
+      [['Ballistic and hypersonic', 'iskander', 'df17', 'kinzhal', 'df26'], ['Cruise', 'cj10', 'kalibr', 'kh101', 'cj100']],
+      [['Tactical airlift', 'an26', 'y8', 'an12', 'y9'], ['Heavy airlift', 'il76', 'y20', 'y20b', 'an124']],
+      [['Propeller radar planes', 'tu126', 'kj200', 'kj500', 'kj500a', 'kj600'], ['Jet radar planes', 'a50', 'kj2000', 'a50u', 'a100']]],
+  c: BRANCHES.slice(0, 10).map((_, b) => [['', ...TREE.M[b].map(q => typeof q === 'string' ? q : q[0])]])
+};
+/* quality rises along a line: the same numbers as before, handed out in line order */
+for (const k of ['a', 'b']) for (const l of LINES[k].flat()) { const ids = l.slice(1), q = ids.map(i => UNIT[i].q).sort((x, y) => x - y); ids.forEach((id, t) => Object.assign(UNIT[id], { t, q: q[t] })); }
+const KIN = {}, LINE = {}; for (const k in TYPE) { KIN[k] = LINES[k].map(B => B.map(l => l.slice(1))); LINE[k] = LINES[k].map(B => B.map(l => l[0])); }
+const lineName = (s, b, i) => b > 9 ? '' : LINE[LAND[s].k][b][i] || '';
 const SLOT = {}; for (const k in KIN) { SLOT[k] = {}; KIN[k].forEach((R, b) => R.forEach((r, i) => r.forEach((id, t) => SLOT[k][id] = { b, r: i, t, prev: r[t - 1] || null }))); }
 const FLEET = {}, BERTH = {}; for (const n in NAVY) { FLEET[n] = NAVY[n].map(r => r.map(q => typeof q === 'string' ? q : q[0])); BERTH[n] = {}; FLEET[n].forEach((r, i) => r.forEach((id, t) => BERTH[n][id] = { b: 10 + i, r: 0, t, prev: r[t - 1] || null })); }
 /* bloc, kind, own tree row, capital */

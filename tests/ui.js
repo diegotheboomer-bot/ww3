@@ -78,10 +78,10 @@ const TESTS = {
       const W=__g.W, i=W.at('Ankara'); W.R.T.m=1000; W.P[i].metal=30;
       // Move the test contact back out of the capital before advancing the production clock.
       const e = W.armies.find(a=>a.side==='P'); Object.assign(e,{ x:W.P[W.at('Tehran')].x, y:W.P[W.at('Tehran')].y });
-      return W.P[i].b[0].k==='armorworks' && !W.buy('T',i,'t90s') && W.research('t90s','T');
+      return W.P[i].b[0].k==='armorworks' && !W.buy('T',i,'m1a1') && W.research('m1a1','T');
     }), 'construction and research are both required');
     await run(p,95);
-    ok(await p.evaluate(() => { const w=__g.W, i=w.at('Ankara'); return !w.buy('T',i,'mxrifle') && w.buy('T',i,'t90s'); }), 'completed tank plant accepts researched tanks only');
+    ok(await p.evaluate(() => { const w=__g.W, i=w.at('Ankara'); return !w.buy('T',i,'mxrifle') && w.buy('T',i,'m1a1'); }), 'completed tank plant accepts researched tanks only');
   },
   async phone() { const p = await page('phone', 390, 844); await p.shot('home'); await p.setViewportSize({width:320,height:568});
     const visible = await p.locator('.go button').evaluateAll(bs=>bs.every(b=>{const r=b.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight;}));
@@ -116,7 +116,7 @@ const TESTS = {
     ok(await p.getByText('F-22A Raptor finished in Washington.',{exact:true}).isVisible(),'Info records completed aircraft');
     await p.click('#sheet [data-close]');
     await p.evaluate(()=>__g.look('Washington',2.1)); await p.click('#airfields button:visible');
-    ok(await p.locator('#sheet').getByText('F-22A Raptor',{exact:true}).isVisible(),'airport badge opens aircraft orders');
+    ok(await p.locator('#sheet').getByText('F-22A Raptor',{exact:true}).first().isVisible(),'airport badge opens aircraft orders');
     await p.shot('airport');
     await p.click('#sheet [data-close]');
     const canvasState=()=>p.locator('#map').evaluate(c=>c.toDataURL());
