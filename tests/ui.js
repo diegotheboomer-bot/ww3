@@ -63,12 +63,12 @@ const TESTS = {
       e.x = a.x + 100; e.y = a.y; w.lookNow();
       return [g.sx(a.x),g.sy(a.y),g.sx(e.x),g.sy(e.y)];
     });
-    const drag = async () => { await p.mouse.move(xy[0],xy[1]); await p.mouse.down(); await p.mouse.move(xy[2],xy[3],{steps:8}); await p.mouse.up(); };
+    const drag = async () => { if (!await p.locator('[data-order=move]').isVisible()) await p.mouse.click(xy[0],xy[1]); await p.click('[data-order=move]'); await p.mouse.click(xy[2],xy[3]); };
     await drag(); await p.waitForSelector('[data-cancel]'); await p.waitForTimeout(500); await p.shot('declare'); await p.click('[data-cancel]');
     ok(await p.evaluate(() => !__g.W.save().wars.length && !__g.W.armies.find(a=>a.side==='T').path), 'cancel leaves both countries at peace');
     const contact = await p.locator('.army[data-relation="contact"]:visible .n').first().boundingBox();
     xy[2] = contact.x + contact.width/2; xy[3] = contact.y + contact.height/2;
-    await drag(); await p.click('[data-confirm]');
+    if (!await p.locator('[data-order=move]').isVisible()) await p.mouse.click(xy[0],xy[1]); await p.click('[data-order=move]'); { const t = p.locator('.army[data-relation="contact"]:visible .n').first(); await t.dispatchEvent('pointerdown',{button:0}); await t.dispatchEvent('pointerup',{button:0}); } await p.click('[data-confirm]');
     ok(await p.evaluate(() => foe('T','P') && !foe('T','R') && __g.W.armies.find(a=>a.side==='T').hunt.side === 'P'), 'confirmation attacks only the selected country');
     await p.click('[data-close]');
     await p.evaluate(() => { const g = __g, e = g.W.armies.find(a => a.side === 'P'); e.x = g.W.P[g.W.at('Ankara')].x - 32; });

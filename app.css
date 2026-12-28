@@ -348,3 +348,17 @@ header #res{margin-left:-10px;border-top-left-radius:0;border-bottom-left-radius
 #sheet .pr .pa button.lk{display:inline-flex;align-items:center;justify-content:center;gap:5px;background:linear-gradient(#3a4a54,#212c33);border:1px solid #8aa0ab66;color:#e6edf0;font:600 13px Saira}#sheet .pr .pa button.lk[data-research]{background:linear-gradient(#c79a4a,#7d5a22);border-color:#f3d79a;color:#fff}#sheet .pr .pa button.lk[disabled]{opacity:.75}#sheet .pr .pa button.lk svg{width:16px;height:16px}
 #sheet .cv{display:grid;grid-template-columns:90px 1fr;gap:12px;align-items:center;padding:8px 10px;border-radius:12px;background:linear-gradient(160deg,#ffffff14,#0b161c99);border:1px solid #ffffff22;margin-bottom:8px}#sheet .cv i{height:56px;background-size:contain;background-repeat:no-repeat;background-position:center}#sheet .cv div{display:grid;gap:2px}#sheet .cv b{font:600 17px Saira}#sheet .cv span{font-size:13px;color:#c2ced3}
 #sheet .cv svg.cvi{width:72px;height:56px;padding:6px 10px;border-radius:12px;fill:#fff;background:linear-gradient(#3d9ad8,#1a5c8c);box-shadow:0 0 0 1.5px #dff1ff}#sheet .cv svg.cvi.foe{background:linear-gradient(#e86452,#962a21)}#sheet .cv svg.cvi.neu{background:linear-gradient(#c99a4e,#7d5520)}
+/* army symbol v3: flat light tag, dark silhouette, count underneath, relation colour as a side bar. No gradients. */
+#armies .army .n,#armies .army.far .n,#armies .army.mine .n,#armies .army.war .n{display:grid;grid-template-rows:20px 13px;justify-items:center;align-content:center;width:30px;height:37px;padding:0 0 0 3px;border-radius:5px;background:#f1efe8;box-shadow:inset 4px 0 #2f7fc0,0 0 0 1px #0b172199,0 2px 4px #0007}
+#armies .army[data-relation=enemy] .n{box-shadow:inset 4px 0 #cf3b2e,0 0 0 1px #0b172199,0 2px 4px #0007}
+#armies .army[data-relation=contact] .n{box-shadow:inset 4px 0 #a8792e,0 0 0 1px #0b172199,0 2px 4px #0007}
+#armies .army .n .nt,#armies .army.far .n .nt,#armies .army .n .nt.ho{width:22px;height:22px;margin-top:2px}#armies .army .nt .gl{fill:#1b2226}
+#armies .army .n b,#armies .army[data-relation=enemy] .n b,#armies .army.dry .n b{position:static;min-width:0;height:auto;padding:0;border-radius:0;background:none;box-shadow:none;color:#1b2226;font:700 12px/13px var(--n)}
+#armies .army[data-relation=enemy] .n b{color:#b52d22}#armies .army.dry .n b{color:#b0700c}
+#armies .army.sel .n,#armies .army.mine:hover .n{box-shadow:inset 4px 0 #2f7fc0,0 0 0 2px #fff,0 0 0 4px #2f7fc0,0 2px 6px #0008}
+/* split picker */
+#sheet .orders .split,#sheet .orders>.main,#sheet .orders>[data-act=splitno]{grid-column:1/-1}
+#sheet .split{display:grid;gap:5px;margin-bottom:6px}#sheet .spr{display:grid;grid-template-columns:54px 1fr auto;align-items:center;gap:8px;padding:4px 8px;border-radius:9px;background:#ffffff0d;border:1px solid #ffffff1a}
+#sheet .spr i{height:34px;background-size:contain;background-repeat:no-repeat;background-position:center}#sheet .spr>b{font:600 14px Saira;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet .spr .st{display:flex;align-items:center;gap:6px}#sheet .spr .st button{width:36px;height:34px;min-height:0;padding:0;border-radius:8px;font-size:20px}#sheet .spr .st b{min-width:42px;text-align:center;font:700 16px Saira}#sheet .spr .st small{font-size:11px;color:#9fb0b7}
+#sheet .orders.spl{display:grid!important;grid-template-columns:1fr!important;gap:6px}#sheet .orders.spl>button{width:100%;min-height:44px;flex-direction:row;justify-content:center}#sheet .orders.spl .spr .st button{width:38px;min-height:36px;flex-direction:row}

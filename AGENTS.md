@@ -140,8 +140,8 @@ Decisions the owner has already made. Do not undo them.
 - Modern, realistic, a serious war mood. An app, not a presentation: dark neutral liquid glass, soft gradients, detailed borders, smooth movement.
 - Mostly 2D. No 3D engine, no live 3D renders.
 - Zoomed out shows only symbols, zoomed in shows the models (`NEAR` in `app.js`).
-- Army symbols: blue square for friends, red diamond for enemies, with a silhouette of the branch. The reach circle stays faint.
-- Controls stay easy: drag an army anywhere, or tap it and tap the map. Armies move in smooth paths, not zig-zags.
+- Army symbols: a small flat light tag with a dark branch silhouette and the count under it, a side bar in blue (yours), red (enemy) or bronze (neutral). No gradients on map symbols. The reach circle stays faint.
+- Controls stay easy: tap an army, press Send (or Attack, Attach, Route), then tap the map. No dragging armies: the owner asked for moves only after pressing a button. Split opens a picker to choose how many of each unit go, then you tap where the new group goes (`W.splitBy`). Armies move in smooth paths, not zig-zags.
 - Always show how a fight works: odds, tactics, what a unit is strong against and what it should fear.
 - The tree shows only what the country can build as open. Other types' branches stay visible but locked.
 - Start flow: account level, Join new game, the WW3 world, pick a country with its type symbol and benefits.
