@@ -175,3 +175,13 @@ Interface rules: works at 390, 768 and 1360 px wide with no sideways scrolling, 
 - Tree pages (`CATS` in `app.js`): Infantry, Vehicles (armour, artillery, air defence), Air (fighters, strike, transport), Drones & missiles. Each page shows its branches as separate rows with straight wires (label → spine → rows, no crossing). Every design shows its picture: researched bright, ready to research half-bright, locked dark.
 - Corners: radii were cut to about 55% (min 5 px) at the owner's request ("too curved"). Keep new radii at 4 to 10 px; only count bubbles, dots and the speed knob stay round.
 - Army panel: header, one total HP bar in hit points (not %), the orders, then the stack as small chips each with its own HP bar. No scrolling. Tapping the map with no order pressed only closes it. Far tokens: the model is absolutely positioned so the symbol sits on the army point (route lines start there).
+
+## Recent UI features (read before changing the UI)
+- Dock: Troops, Cities, Cyber, Power, Info, Tree. Cities (`citiesH` in `app.js`, mode `cities`) lists your cities. Each card has the name (opens the province), a locate pin (`data-locate`), its construction and production jobs with timer bars, a red ✕ that cancels the current unit (`data-unq` → `W.cancel`), and Construct and Produce shortcuts (`data-city-tab="i,Tab"`). The research in progress sits on top with its timer, or a button to the tree.
+- Timers use `mmss()`. The research time left comes from `researchLeft()`, which measures the real rate of `R.wt`. The tree's node in research shows it as well.
+- Timer bar style (`.tj`): a dark bar with a bronze fill and the time centred on it. Don't use the class name `.job`, which pages.css already uses for the factory page.
+- Army panel: one HP bar, orders, and stack chips with a segmented HP bar (see above).
+- Tree: 4 category pages (`CATS`), straight wires, every design shown, dimmed until researched.
+- Order mode: the panel becomes a slim top bar (`#sheet.cmd`).
+- Corners are cut to 4 to 10 px.
+- Releases: bump `?v=` in index.html, push main, then `git push origin main:gh-pages` (Pages serves gh-pages).
