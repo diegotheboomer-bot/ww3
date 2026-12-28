@@ -329,9 +329,9 @@
   };
 
   function open(go) { resetOrder(); strikeSource = null; sel = null; plan.T = null; mode = go; if (go === 'strike') plan.ring = Object.keys(W.R[me].stock).filter(i => W.R[me].stock[i]).sort((a, b) => UNIT[b].s.km - UNIT[a].s.km)[0] || null; dirty = true; box._h = null; sheet(); };
-  let provinceTab = "Produce", provinceItem = "";
+  let provinceTab = "Home", provinceItem = "", sector = "";
   function openPlace(i, full) {
-    provinceTab = "Produce"; provinceItem = "";
+    provinceTab = "Home"; provinceItem = "";
     $('.first')?.remove();
     resetOrder();
     if (full !== undefined) wide = full;
@@ -360,36 +360,32 @@
       return `<button class="c" data-add="${k}" ${!free || !W.can(me,B.cost) ? 'disabled' : ''}><i ${img(k)}></i><div><b>Build ${B.name}</b><span>${duration ? duration+' s' : 'Instant'}${B.draw ? ' · '+B.draw+' GW' : ''}${B.draw && powerMargin<B.draw ? ' · Power shortfall' : ''}</span>${cost(B.cost)}</div></button>`;
     };
     const catalog = Object.values(UNIT).filter(u => !u.naval && !SPECIAL[u.id] && slot(me, u.id));
-    const groups = {
-      Produce: catalog.map(u => u.id),
-      Construct: ['arms','armorworks','missileworks','airworks','air', ...(W.port(i) ? ['dockyard'] : []),'farm','steel','hub','oil','fab','solar','gas','nuclear','base','shield','radar','data','space'],
-      Report: []
-    };
-    const TI = { Produce:'M4 17l4-9h3l1 3h5l3 6zM7 17v3m10-3v3M12 8V4h5', Construct:'M3 21h18M5 21V9h6v12M13 21V4h6v17M7.500 12h1M7.500 16h1M15.500 8h1M15.500 12h1M15.500 16h1', Report:'M5 3h10l4 4v14H5zM8 11h8M8 15h8M8 7h4' };
-    const tabs = Object.keys(groups).map(t=>`<button data-province-tab="${t}" aria-pressed="${provinceTab===t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${TI[t]}"/></svg>${t}</button>`).join('');
-    const queued = id => p.q.filter(q => q === id).length + p.b.filter(b => b.k === id && b.made < 1).length;
-    const choices = groups[provinceTab].map(id=>{
-      const u = UNIT[id], label = BUILD[id]?.name || u.name;
-      const shortName = winged(u || {}) ? label.split(' ')[0] : label;
-      const lock = u ? needOf(u) : !free, n = queued(id);
-      return `<button class="assetTile ${lock ? 'lock' : ''}" data-inspect="${id}" aria-label="${esc(label)}${lock ? ', unavailable' : ''}" aria-pressed="${provinceItem===id}"><i ${img(id)}></i><b>${esc(shortName)}</b>${n ? `<em>${n}</em>` : ''}${u && !R.done.has(id) ? '<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3h1v10H6V11zm2 0h6V8a3 3 0 0 0-6 0z"/></svg>' : ''}</button>`;
-    }).join('');
+    const SECT = [['Infantry','inf',u=>u.c==='inf'||u.c==='at'],['Tanks','tank',u=>u.c==='tank'],['Artillery','art',u=>u.c==='art'&&!u.s],['Air defence','aa',u=>u.c==='aa'],['Air','ftr',u=>['ftr','bmb','car'].includes(u.c)&&!u.s],['Drones','drn',u=>u.c==='drn'&&!u.s],['Missiles','mis',u=>!!u.s]];
+    const CONS = [['Factories','M3 21V10l5 3V10l5 3V7l8 4v10z',['arms','armorworks','missileworks','airworks','air',...(W.port(i)?['dockyard']:[])]],['Economy','M12 2v20M17 6H9.500a3.500 3.500 0 0 0 0 7h5a3.500 3.500 0 0 1 0 7H6',['farm','steel','hub','oil','fab']],['Power','M13 2 4 14h7l-1 8 9-12h-7z',['solar','gas','nuclear']],['Defence','M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z',['base','shield','radar','data','space']]];
+    const IC = { Produce:'M4 17l4-9h3l1 3h5l3 6zM7 17v3m10-3v3M12 8V4h5', Construct:'M3 21h18M5 21V9h6v12M13 21V4h6v17' };
+    const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
+    const gl = k => `<svg class="gl" viewBox="0 0 24 24" aria-hidden="true">${GL[k] || ''}</svg>`;
     const left = b => Math.ceil((1 - b.made) * W.buildSeconds(b.k, me));
     const building_ = p.b.filter(b => b.made < 1);
-    const works = provinceTab === 'Construct' && building_.length ? `<h4>Under construction</h4><div class="own">${building_.map(b => `<div class="l"><i ${img(b.k)}></i><div><b>${BUILD[b.k].name}</b><span>${left(b)} s left</span><u class="bar"><s style="width:${Math.round(b.made*100)}%"></s></u></div></div>`).join('')}</div>` : '';
-    const detail = groups[provinceTab].includes(provinceItem) ? BUILD[provinceItem] ? building(provinceItem) : card(UNIT[provinceItem],CLASS[UNIT[provinceItem].c].name) : '';
-    return head + `<nav class="districtTabs" aria-label="Province orders">${tabs}</nav><div class="sb districtBody">
-      ${now_ && provinceTab === 'Produce' ? line : ''}${works}
-      ${choices ? `<div class="assetGrid">${choices}</div>` : ''}
-      ${detail ? `<div class="assetDetail">${detail}</div>` : ''}
-      ${provinceTab === 'Produce' ? specialist : ''}
-      ${provinceTab === 'Construct' ? `
-      <div class="l netl ${p.nt >= 1 ? 'on' : ''}"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path class="ln" d="M3 8a9 9 0 0 1 18 0M3 8v12M21 8v12M3 12h18M3 16h18M7.500 4v16M12 2.500V20M16.500 4v16"/></svg><div><b>Anti-drone nets</b><span>${p.nt >= 1 ? 'Up. 9 in 10 drones miss trucks here' : p.nt > 0 ? `Going up, ${Math.round(p.nt * 100)}%` : 'Cover the roads so FPV drones miss trucks and new planes'}</span></div>${p.nt > 0 ? '' : `<button data-net ${W.can(me, W.netCost) ? '' : 'disabled'}>${cost(W.netCost)}</button>`}</div>
-      ` : ''}
-      ${provinceTab === 'Report' ? `<p>${report}</p>${row}${L && e.power < .99 ? `<p class="warn">Factories at ${Math.round(e.pw.arms * 100)}% power.</p>` : ''}
-      ${p.b.length ? `<h4>Standing here</h4><div class="own">${p.b.map(plant).join('')}</div>` : ''}` : ''}
-    </div>`;
-
+    const uSecs = u => Math.ceil(3 * W.secs(u, me) / Math.max(1, W.lines(i, u)));
+    const back = `<button class="back" data-province-tab="Home" aria-label="Back to ${esc(p.n)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${provinceTab}</button>`;
+    const uRow = u => { const need = needOf(u), k = W.cost(u), n = p.q.filter(q => q === u.id).length; return `<div class="pr ${need ? 'lock' : ''}"><i ${img(u.id)}></i><div class="pt"><b>${esc(u.name)}${n ? ` <em>${n} queued</em>` : ''}</b><span>${esc(u.role || CLASS[u.c].name)}</span>${need ? `<span class="warn">Needs ${need}</span>` : cost(k)}</div><div class="pa"><small>${svg('M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0')}${uSecs(u)} s</small>${need ? `<button disabled aria-label="${esc(u.name)} locked">${svg('M7 11V8a5 5 0 0 1 10 0v3M6 11h12v10H6z')}</button>` : `<button class="go ${W.can(me,k) ? '' : 'poor'}" data-buy="${u.id}">Produce</button>`}</div></div>`; };
+    const bRow = k => { const B = BUILD[k], d = W.buildSeconds(k, me), n = p.b.filter(b => b.k === k).length, ok = free && W.can(me, B.cost); return `<div class="pr ${free ? '' : 'lock'}"><i ${img(k)}></i><div class="pt"><b>${B.name}${n ? ` <em>${n} here</em>` : ''}</b><span>${B.draw ? B.draw + ' GW' + (powerMargin < B.draw ? ' · power shortfall' : '') : B.power ? 'Makes ' + B.power + ' GW' : '&nbsp;'}</span>${cost(B.cost)}</div><div class="pa"><small>${svg('M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0')}${d ? d + ' s' : 'Instant'}</small><button class="go" data-add="${k}" ${ok ? '' : 'disabled'}>Build</button></div></div>`; };
+    const status = (what, txt, pct) => `<button class="pbig" data-province-tab="${what}">${svg(IC[what])}<div><b>${what}</b><span>${txt}</span>${pct !== null ? `<u class="bar"><s style="width:${pct}%"></s></u>` : ''}</div></button>`;
+    const cb = building_[0], nowSecs = now_ ? Math.max(1, Math.ceil((1 - (p.qt || 0)) * 3 * W.secs(UNIT[now_], me) / Math.max(.1, W.lines(i, UNIT[now_]) * (e.pw?.arms ?? 1)))) : 0;
+    let body;
+    if (provinceTab === 'Produce') {
+      const have = SECT.filter(([, , f]) => catalog.some(f)); if (!have.some(x => x[0] === sector)) sector = have[0]?.[0];
+      const list = catalog.filter(have.find(x => x[0] === sector)?.[2] || (() => 0)).sort((x, y) => !!needOf(x) - !!needOf(y));
+      body = `${back}${now_ ? line : ''}<nav class="sect" aria-label="Sectors">${have.map(([n, g]) => `<button data-sector="${n}" aria-pressed="${n === sector}">${gl(g)}<span>${n}</span></button>`).join('')}</nav><div class="prs">${list.map(uRow).join('')}</div>${specialist}`;
+    } else if (provinceTab === 'Construct') {
+      const sel = CONS.find(c => c[0] === sector) || CONS[0];
+      body = `${back}${building_.length ? `<div class="own">${building_.map(b => `<div class="l"><i ${img(b.k)}></i><div><b>${BUILD[b.k].name}</b><span>${left(b)} s left</span><u class="bar"><s style="width:${Math.round(b.made*100)}%"></s></u></div></div>`).join('')}</div>` : ''}<nav class="sect" aria-label="Building types">${CONS.map(([n, d]) => `<button data-sector="${n}" aria-pressed="${n === sel[0]}">${svg(d)}<span>${n}</span></button>`).join('')}</nav><div class="prs">${sel[2].map(bRow).join('')}</div>${sel[0] === 'Defence' ? `<div class="l netl ${p.nt >= 1 ? 'on' : ''}"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path class="ln" d="M3 8a9 9 0 0 1 18 0M3 8v12M21 8v12M3 12h18M3 16h18M7.500 4v16M12 2.500V20M16.500 4v16"/></svg><div><b>Anti-drone nets</b><span>${p.nt >= 1 ? 'Up. 9 in 10 drones miss trucks here' : p.nt > 0 ? `Going up, ${Math.round(p.nt * 100)}%` : 'Cover the roads so FPV drones miss trucks and new planes'}</span></div>${p.nt > 0 ? '' : `<button data-net ${W.can(me, W.netCost) ? '' : 'disabled'}>${cost(W.netCost)}</button>`}</div>` : ''}`;
+    } else {
+      body = `<div class="pbigs">${status('Construct', cb ? `${BUILD[cb.k].name} · ${left(cb)} s` + (building_.length > 1 ? ` · +${building_.length - 1}` : '') : 'No construction', cb ? Math.round(cb.made * 100) : null)}${status('Produce', now_ ? `${UNIT[now_].name} · ${nowSecs} s` + (p.q.length > 1 ? ` · +${p.q.length - 1}` : '') : 'No production', now_ ? Math.round((p.qt || 0) * 100) : null)}</div>
+      <p class="note">${report}</p>${row}${L && e.power < .99 ? `<p class="warn">Factories at ${Math.round(e.pw.arms * 100)}% power.</p>` : ''}${p.b.length ? `<h4>Standing here</h4><div class="own">${p.b.map(plant).join('')}</div>` : ''}`;
+    }
+    return head + `<div class="sb districtBody">${body}</div>`;
   }
   const orderPaths = {
     move:'M4 20 19 5m-10 0h10v10', attack:'M12 2v4m0 12v4M2 12h4m12 0h4M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0z',
@@ -600,7 +596,7 @@
     }
     if (d.troop) { const a = W.armies.find(q => q.id === +d.troop); if (a) { fly(a.x, a.y, Math.max(view.s, 1.1)); pickA(a); } return; }
     if ('roster' in d) { rosterArmy = rosterArmy===sel ? null : sel; return sheet(); }
-    if (d.provinceTab) { provinceTab = d.provinceTab; provinceItem = ''; return sheet(); }
+    if (d.provinceTab) { provinceTab = d.provinceTab; provinceItem = ''; sector = ''; box.querySelector('.districtBody')?.scrollTo(0, 0); return sheet(); } if (d.sector) { sector = d.sector; return sheet(); }
     if (d.inspect) { provinceItem = provinceItem === d.inspect ? '' : d.inspect; sheet(); box.querySelector('.assetDetail')?.scrollIntoView({block:'nearest'}); return; }
     if (d.declare) return askWar([d.declare], () => sheet());
 
