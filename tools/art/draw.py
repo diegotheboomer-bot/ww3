@@ -43,7 +43,7 @@ def load(k,vw):
                     a,b=map(np.array,t['paint']); z=np.where((noise(p*6/L)>.5)[:,None],b,a); r=r*(1-t['k'])+z*t['k']*(np.clip(r.mean(1,keepdims=True)/max(r.mean(),1e-3),.35,1.5) if t.get('tex') else 1)
                 elif cam<0:
                     s=7/t.get('sc',1); 
-                    pp=np.floor(p/.03)*.03 if cam==-2 else p; n1=noise(pp*s,1);n2=noise(pp*s*1.25,2);n3=noise(pp*s*1.6,4)
+                    px=t.get('px',.03); pp=np.floor(p/px)*px if cam==-2 else p; n1=noise(pp*s,1);n2=noise(pp*s*1.25,2);n3=noise(pp*s*1.6,4)
                     if len(c)>1: r=np.where((n1>.5)[:,None],c[1],c[0]); r=np.where((n2>.57)[:,None],c[2],r); r=np.where((n3>.64)[:,None],c[3%len(c)],r)
                 elif len(c)>1:
                     s=(cam or 4)/L; r=np.where((noise(p*s,1)>.52)[:,None],c[1],c[0]); 
@@ -99,7 +99,8 @@ def draw(k,vw,W,mirror=False):
     P0=V-(V.min(0)+V.max(0))/2
     yaw,pit,rx=(0,1.5705,0) if vw=='t' else (0,0,0) if vw=='s' else {'b':(.66,.30,0) if not fly else (.74,.26,0) if heli else (.74,.5,.26),'s':(.3,.14,0) if not fly else (.3,.16,0) if heli else (.3,.3,.2),'m':(.72,.84,0)}[vw]
     if kd=='inf' and vw!='t': yaw,pit=(.62,.13) if vw=='b' else (.25,.08) if vw=='s' else (.72,.78)
-    if vw=='s' and k in ('airworks','armorworks','missileworks','steel','rail-foundry','assembly-court'): yaw,pit=.52,.49
+    if vw=='s' and k in BLD: yaw,pit=.52,.49
+    if kd=='ship' and vw=='s': yaw,pit=0,.24  # a little from above, so the deck and its gear show
     if mirror: yaw=math.pi-yaw
     if rx: R=np.array([[1,0,0],[0,math.cos(rx),-math.sin(rx)],[0,math.sin(rx),math.cos(rx)]]); V=V@R.T; N=N@R.T
     r,u,d=view(yaw,pit); sg=-1 if mirror else 1; sun=-.42*sg*r+.72*u+.55*d; sun=sun+np.array([0,0,.35]); sun/=np.linalg.norm(sun); ex=None
@@ -118,8 +119,8 @@ def draw(k,vw,W,mirror=False):
     # panel lines and stencils painted on the skin
     lum=cv2.cvtColor(AL,cv2.COLOR_RGB2GRAY); kz=max(3,int(W/260)|1); cl=cv2.morphologyEx(lum,cv2.MORPH_CLOSE,np.ones((kz,kz))); pan=((cl-lum)>.055)&mask&~GL&(cv2.erode(mk,np.ones((5,5)))>0)
     med=cv2.medianBlur(cv2.morphologyEx(fill,cv2.MORPH_CLOSE,np.ones((3,3),np.uint8)) if vw!='m' else fill,5 if W>700 else 3); body=mask&~GL; X=med[body].astype(np.float32)
-    K=int(os.environ.get('K',0)) or (7 if kd in('inf','bld') else 6); sub=X[np.random.RandomState(1).choice(len(X),min(len(X),12000 if not os.environ.get('K') else 40000),False)]; cv2.setRNGSeed(3); _,lab,ce=cv2.kmeans(sub,min(K,len(np.unique(sub.astype(int),axis=0))),None,(3,25,.5),3,cv2.KMEANS_PP_CENTERS); D=((X[:,None]-ce[None])**2).sum(2); lb=D.argmin(1); LB=np.full((h,w),-1); LB[body]=lb; cnt=np.bincount(lb,minlength=len(ce)); top=cnt.argmax()
-    hx=lambda c:'#%02x%02x%02x'%tuple(int(v) for v in np.clip(c,0,255)); am=max(6,(W/1500)**2*26); ep=.75
+    K=int(os.environ.get('K',0)) or (7 if kd in('inf','bld') else 9 if kd=='ship' else 6); sub=X[np.random.RandomState(1).choice(len(X),min(len(X),12000 if not os.environ.get('K') else 40000),False)]; cv2.setRNGSeed(3); _,lab,ce=cv2.kmeans(sub,min(K,len(np.unique(sub.astype(int),axis=0))),None,(3,25,.5),3,cv2.KMEANS_PP_CENTERS); D=((X[:,None]-ce[None])**2).sum(2); lb=D.argmin(1); LB=np.full((h,w),-1); LB[body]=lb; cnt=np.bincount(lb,minlength=len(ce)); top=cnt.argmax()
+    hx=lambda c:'#%02x%02x%02x'%tuple(int(v) for v in np.clip(c,0,255)); am=max(6,(W/1500)**2*26) if kd!='ship' else 5; ep=.75 if kd!='ship' else .6
     if E is not None:
         gz=ras(np.c_[E[:,:2],E[:,2]*0],w,h)[1]>=0; o.append(f'<path fill="#05080a" fill-opacity=".42" d="{paths(gz|mask,1.2,60)}"/>')
     o.append(f'<path fill="{hx(ce[top])}" stroke="#0b0f11" stroke-width="{max(1.6,W/520):.1f}" stroke-linejoin="round" d="{paths(mask,ep,am)}"/>')
@@ -159,12 +160,13 @@ def plan(k):
         T_,S_,Fq=D['top'],D['side'],D['front']; W=max(T_[1],S_[1]+G+Fq[1]); H=T_[2]+G+max(S_[2],Fq[2]); y=T_[2]+G+max(S_[2],Fq[2]); pl=[((W-T_[1])//2,0,T_),(0,y-S_[2],S_),(W-Fq[1],y-Fq[2],Fq)]
     for x,y,q in pl: o+=f'<g transform="translate({x} {y})">{q[3]}</g>'
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" fill-rule="evenodd">{o}</svg>'
+BLD=('airworks','armorworks','missileworks','steel','rail-foundry','assembly-court','arms','air','dockyard','farm','hub','oil','fab','gas','nuclear','base','shield','radar','data','space','solar')  # drawn from a corner, all at the same angle
 AT=('javelin','nlaw','kornet','hj12')
 if __name__=='__main__':
     for k in sys.argv[1].split(','):
         t=time.time(); sz=[]
         for vw in sys.argv[2]:
-            try: x=plan(k) if vw=='p' else draw(k,vw,{'b':1200,'s':1100,'t':900}[vw],k in AT)
+            try: x=plan(k) if vw=='p' else draw(k,vw,{'b':1200,'s':{'ship':1700,'bld':760}.get(META.get(k,{}).get('k'),1100),'t':900 if META.get(k,{}).get('k')!='ship' else 1300}[vw],k in AT)
             except Exception as e: print(k,vw,'FAIL',repr(e)[:200]); continue
             open(f'{OUT}/{k}-{vw}.svg','w').write(x); sz.append(f'{vw}{len(x)//1024}')
         print(k,round(time.time()-t,1),*sz,flush=True)
