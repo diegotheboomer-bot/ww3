@@ -169,3 +169,4 @@ Interface rules: works at 390, 768 and 1360 px wide with no sideways scrolling, 
 - The Claude artifact version of the game is a separate copy. Pushing here does not update it.
 - Flags are bundled into `flags.js` by `python3 tools/flags/bundle.py` (the game reads `FLAG`); rerun it after adding a file in `flags/`.
 - `index.html` links scripts and styles with `?v=` so phones and GitHub Pages load new files: bump it on every release (`V=$(date +%y%m%d%H%M); sed -i -E "s/((src|href)=\"[a-z]+\.(js|css))(\?v=[0-9]+)?\"/\1?v=$V\"/g" index.html`).
+- GitHub Pages (https://diegotheboomer-bot.github.io/ww3/) serves the `gh-pages` branch. After pushing `main`, run `git push origin main:gh-pages`.
