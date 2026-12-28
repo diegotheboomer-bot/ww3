@@ -226,3 +226,45 @@ header .pill,#dock{border-radius:8px;background:linear-gradient(170deg,#343c37f7
 .sectorMap{display:block;width:100%;height:auto;max-height:30dvh;background:#203036;border-radius:6px;overflow:hidden}
 .sectorMap image{filter:saturate(.6) brightness(.77)}
 .sectorMap circle{fill:#dfbc76;stroke:#182d38;stroke-width:3}.sectorMap text{font:700 20px Command,sans-serif;fill:white;stroke:#122026;stroke-width:4;paint-order:stroke}
+/* army panel: stats, unit cards with health, counters; troop list */
+#sheet .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+#sheet .stats span{background:linear-gradient(180deg,#ffffff10,#ffffff05);border:1px solid #ffffff14;border-radius:10px;padding:6px 8px}
+#sheet .stats small{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+#sheet .stats b{font:600 19px var(--n)}
+.ucs{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px;max-height:250px;overflow:auto;margin-bottom:10px}
+.uc{position:relative;display:grid;grid-template-columns:1fr auto;gap:2px 6px;padding:7px 8px 8px;border-radius:11px;background:radial-gradient(120% 90% at 50% 0,#ffffff16,#ffffff05 70%);border:1px solid #ffffff16}
+.uc>i{grid-column:1/-1;height:44px;background:center/contain no-repeat;filter:drop-shadow(0 3px 3px #000a)}
+.uc>b{font:600 13px var(--n);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uc .n{font:700 14px var(--n);color:#8fe3ff}
+.hp{grid-column:1/-1;display:block;height:5px;border-radius:3px;background:#ffffff18;overflow:hidden}
+.hp i{display:block;height:100%;background:linear-gradient(90deg,#5fd08f,#9fe8a8);border-radius:3px;transition:width .4s}
+.hp i.mid{background:linear-gradient(90deg,#d9a548,#f0cf7c)}.hp i.lo{background:linear-gradient(90deg,#c5463b,#ff8a7d)}
+.uc .st{grid-column:1/-1;display:flex;gap:6px;font:500 11px var(--n);color:var(--dim)}.uc .st em{font-style:normal}
+.uc .vs{grid-column:1/-1;display:flex;justify-content:space-between;gap:4px}.uc .vs>span{display:flex;gap:2px}
+.uc .vs .nt{width:17px;height:17px}.uc .vs small{font-size:11px;color:var(--dim)}
+.uc .good .nt{filter:drop-shadow(0 0 2px #5fd08f)}.uc .bad{opacity:.85}
+.rk{display:inline-flex;flex-direction:column;vertical-align:middle;margin-left:4px;gap:0}
+.rk svg{width:11px;height:5px;fill:none;stroke:#f0cf7c;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rk.r1 svg{stroke:#b4b8bd}
+#sheet .help{display:block;margin-top:6px;color:var(--dim)}
+.troops{display:flex;flex-direction:column;gap:6px}
+.tr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px;min-height:56px;border-radius:12px;background:linear-gradient(90deg,#ffffff10,#ffffff04);border:1px solid #ffffff14}
+.tr:hover{background:linear-gradient(90deg,#8fe3ff22,#ffffff06)}
+.tr>i{width:64px;height:40px;flex:none;background:center/contain no-repeat;filter:drop-shadow(0 3px 3px #000a)}
+.tr>div{flex:1;min-width:0}.tr b{display:block;font:600 15px var(--n)}.tr small{display:block;color:var(--dim);margin-bottom:4px}
+.orders{flex-wrap:wrap}.orders button{flex:1 1 70px;display:flex;align-items:center;justify-content:center;gap:5px}
+.orders [data-order=attach][aria-pressed=true]{background:#9fe8a8;color:#061827}
+@media(max-width:860px){.ucs{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));max-height:190px}#sheet .stats b{font-size:16px}}
+#sheet[data-mode=army]{width:min(560px,calc(100vw - 20px))}
+#sheet[data-mode=army] .stats,#sheet[data-mode=army] .ucs{flex:none;margin-inline:12px}
+.ucs{flex:none}.uc{min-height:0}
+.tr small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* one compact row of unit cards, scroll sideways when there are many */
+.ucs{display:flex;overflow-x:auto;overflow-y:hidden;max-height:none;scroll-snap-type:x proximity;padding-bottom:4px}
+.uc{flex:0 0 138px;scroll-snap-align:start}.uc>i{height:36px}
+@media(max-width:860px){.uc{flex-basis:118px}}
+#sheet[data-mode=army] .stats{margin-block:4px 8px;gap:5px}#sheet[data-mode=army] .stats span{padding:3px 8px}#sheet[data-mode=army] .stats b{font-size:16px}
+#sheet[data-mode=army] .stats small{font-size:10px}
+#sheet .help:empty{display:none}
+@media(max-width:860px){#sheet[data-mode=army] .orders{flex-wrap:nowrap}#sheet[data-mode=army] .orders button{flex:1 1 0;font-size:12px;padding:2px}}
+#sheet[data-mode=army] .stats small,.uc .st,.uc .vs small{font-size:12px}

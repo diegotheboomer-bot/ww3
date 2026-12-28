@@ -60,6 +60,8 @@ Lines are long and dense. Match that style, keep the short comments that say *wh
 
 **Battles.** One round of fire every 1.25 s. A side breaks at 30% strength. Push beats Flank beats Dig in beats Push, +30% damage. Each extra direction of attack +20%. Mountains and cities protect the defender.
 
+**Armies.** Tap an army: Send, Attack, Attach (march to where another army is going and merge there, `W.attach`), Route, Split, Stop. Each battle survived gives experience (`a.xp`, saved): rank 2 at 2, rank 3 at 5, +10% fire per rank (`W.rank`, used in `mods`). Health on cards is what is left of the strongest the army has been in this session (`health` in `app.js`, not saved). The Troops tab lists every army with place, health and arrival time.
+
 **Winning.** Each country has a will of 100: capital 44, other home cities 56, army losses up to 25, blackout up to 19 (`WILL`). At 0 it surrenders and the player picks annex or ally. No enemies left means victory.
 
 **Buildings.** 6 slots in a city, 3 in other provinces (`W.slots`). A building works when `made >= 1` and `hp >= 40` (`W.live`). Never put more buildings in a province than it has slots: `W.bpos` has exactly 6 positions and will throw.

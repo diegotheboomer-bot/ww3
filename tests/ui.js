@@ -28,6 +28,13 @@ const TESTS = {
       return success && targets.length && visible && targets.every(a=>!w.vis(a));
     }); ok(result,'successful records operation reveals target groups for twelve seconds');
   },
+  async troops() {
+    const p = await page('troops', 1360, 800); await join(p, 'U'); await p.click('#dock [data-go=troops]'); await p.waitForTimeout(400);
+    const n = await p.locator('.tr').count(); ok(n === await p.evaluate("__g.W.armies.filter(a => a.side === __g.me).length") && n > 0, `troops list shows all ${n} armies`);
+    await p.locator('.tr').first().click(); await p.waitForTimeout(500); ok(await p.locator('#sheet .stats').isVisible(), 'tapping a troop opens its panel');
+    const r = await p.evaluate(() => { const g = __g, W = g.W, L = W.armies.filter(a => a.side === g.me); const [a, b] = L; if (!b) return 'one army'; W.attach(b, a); const n = (W.eta(b, [[b.x, b.y], ...b.path]) + 30) * 20; for (let i = 0; i < n && !b.dead; i++) W.tick(.05); return b.dead && !a.dead ? 'merged' : 'not merged'; });
+    ok(r === 'merged' || r === 'one army', 'attach marches and merges: ' + r); await p.shot('panel');
+  },
   async countries() { for (const s of [...'UEKJRCPIT','CA','EG','KP']) { const p = await page('country-' + s, 1100, 760); await join(p, s); await p.evaluate(() => { location.hash = 'tree'; }); await p.waitForTimeout(500); const [all, shut] = await p.$$eval('.nd', n => [n.length, n.filter(x => x.classList.contains('shut')).length]); ok(await p.evaluate('__g.me') === s && all > 0 && shut === 0, `${s}: tree shows ${all} units, ${shut} locked`); await p.context().close(); } },
   async orders() {
     const p = await page('orders'); await join(p, 'T');
@@ -44,10 +51,10 @@ const TESTS = {
     await p.mouse.up(); await p.evaluate(() => __g.look('Ankara',1.85));
     await p.locator('.army.mine').first().press('Enter');
     await p.setViewportSize({width:390,height:844}); await p.shot('phone-unit');
-    await p.click('[data-roster]'); ok(await p.locator('.rosterList').isVisible(),'unit header opens roster on phone');
-    await p.click('[data-roster]'); await p.setViewportSize({width:1360,height:800});
+    ok(await p.locator('#sheet .uc').first().isVisible(),'unit cards with health show on phone');
+    await p.setViewportSize({width:1360,height:800});
     await p.click('[data-order=route]');
-    await p.mouse.click(680,400); await p.mouse.click(640,400); await p.shot('route');
+    await p.mouse.click(680,330); await p.mouse.click(640,330); await p.shot('route');
     await p.click('[data-order=set]');
     ok(await p.evaluate(() => __g.W.armies.find(a => a.side === 'T').path.length >= 2), 'sets a route through two waypoints');
     await p.click('[data-act=stop]');
