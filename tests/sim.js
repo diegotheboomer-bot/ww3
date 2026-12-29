@@ -26,6 +26,7 @@ const coast = W.P.findIndex((p,i)=>p.o==='U' && W.port(i));
 const port = W.port(coast);
 bad(!port || W.route(...port,W.P[W.at('Winnipeg')].x,W.P[W.at('Winnipeg')].y,true), 'naval route crossed land');
 W.instant = true;
+Object.assign(W.R.U,{m:5000,o:2000,c:2000});
 W.P[coast].b.push(building('dockyard'));
 bad(!W.research('perry','U') || !W.buy('U',coast,'perry'), 'shipyard could not queue a researched hull');
 for(let i=0;i<120;i++) W.tick(.05);
@@ -68,11 +69,11 @@ for (let r = 0; r < wars; r++) {
       bad(a.length !== 2 || a.reduce((n,q)=>n+W.size(q),0)!==6 || a[0].units[0][0] !== GAME.rifle(s), 'unequal start ' + s);
       bad(W.P[W.at(GAME.CAPITAL[s])].o !== s || W.Z[W.zone(a[0].x,a[0].y)]?.o !== s, 'foreign spawn ' + s);
       bad(W.armies.filter(W.vis).length !== 2 || GAME.ALL.some(o => GAME.foe(o,s)), 'opening intelligence or war ' + s);
-      bad(W.R[s].done.size !== 1 || Object.keys(W.R[s].stock).length, 'advanced starting equipment');
+      bad(W.R[s].done.size !== 0 || Object.keys(W.R[s].stock).length, 'advanced starting equipment');
     }
     const route = W.route(...W.xy(26.5, 40), ...W.xy(43.5, 40));
     const minutes = W.eta({ side: 'T' }, route) / 60;
-    bad(!(minutes > 50 && minutes < 70), 'unexpected Türkiye crossing time ' + minutes);
+    bad(!(minutes > 85 && minutes < 110), 'unexpected Türkiye crossing time ' + minutes);
     const [x, y] = W.xy(30, 40), field = { x, y };
     bad(!W.inRange(field, 'f35', ...W.xy(30, 49)) || W.inRange(field, 'f35', ...W.xy(30, 51)), 'F-35 radius');
     bad(W.inRange(field, 'tb2', ...W.xy(30, 42)) || !W.inRange(field, 'b2', ...W.xy(30, 60)), 'drone and bomber radii');

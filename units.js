@@ -261,9 +261,14 @@ const LINES = {
 };
 /* quality rises along a line: the same numbers as before, handed out in line order */
 for (const k of ['a', 'b']) for (const l of LINES[k].flat()) { const ids = l.slice(1), q = ids.map(i => UNIT[i].q).sort((x, y) => x - y); ids.forEach((id, t) => Object.assign(UNIT[id], { t, q: q[t] })); }
+/* toughness (hx) and punch (ax) against the class average, from real-world reputation. Game values */
+const HX = { a10: 1.8, su25: 1.5, su34: 1.2, b1b: 1.2, tu160: 1.25, b2: 1.1, c17: 1.4, il76: 1.3, y20: 1.3, a400m: 1.15, ah64: 1.3, ka52: 1.25, z10: 1.05, tiger: 1.1, f22: .85, f35: .85, j20: .85, j35: .85, su57: .9, mq9: .8, tb2: .7, wl2: .75, orion: .8, gj11: .85, t15: 1.15, sepv3: 1.1, leo2: 1.08, chal2: 1.12, t90m: 1.05 }, AX = { a10: 1.25, su25: 1.1, ah64: 1.15, ka52: 1.1, b2: 1.15, tu160: 1.1, f22: 1.15, su57: 1.05 };
+for (const id in UNIT) { if (HX[id]) UNIT[id].hx = HX[id]; if (AX[id]) UNIT[id].ax = AX[id]; }
+/* a line can need the first design of another line first: you learn a basic fighter before bombers. Line name -> line it needs */
+const NEEDS = { 'Anti-tank': 'Line infantry', 'Main battle tanks': 'Infantry fighting vehicles', 'Rockets': 'Guns', 'Long range': 'Short range', 'Air superiority': 'Multirole', 'Close support': 'Multirole', 'Strike jets': 'Multirole', 'Deep strike and bombers': 'Multirole', 'Attack helicopters': 'Tactical airlift', 'One-way attack': 'Recon and strike', 'Cruise': 'Ballistic', 'Heavy airlift': 'Tactical airlift', 'Propeller radar planes': 'Tactical airlift', 'Jet radar planes': 'Propeller radar planes' };
 const KIN = {}, LINE = {}; for (const k in TYPE) { KIN[k] = LINES[k].map(B => B.map(l => l.slice(1))); LINE[k] = LINES[k].map(B => B.map(l => l[0])); }
 const lineName = (s, b, i) => b > 9 ? '' : LINE[LAND[s].k][b][i] || '';
-const SLOT = {}; for (const k in KIN) { SLOT[k] = {}; KIN[k].forEach((R, b) => R.forEach((r, i) => r.forEach((id, t) => SLOT[k][id] = { b, r: i, t, prev: r[t - 1] || null }))); }
+const SLOT = {}; for (const k in KIN) { SLOT[k] = {}; KIN[k].forEach((R, b) => R.forEach((r, i) => r.forEach((id, t) => SLOT[k][id] = { b, r: i, t, n: r.length, line: LINE[k][b][i], prev: r[t - 1] || null }))); for (const id in SLOT[k]) { const q = SLOT[k][id], need = q.t === 0 && NEEDS[q.line]; if (need) { KIN[k].forEach((R, b) => R.forEach((r, i) => { if (LINE[k][b][i] === need && r[0]) q.also = r[0]; })); } } }
 const FLEET = {}, BERTH = {}; for (const n in NAVY) { FLEET[n] = NAVY[n].map(r => r.map(q => typeof q === 'string' ? q : q[0])); BERTH[n] = {}; FLEET[n].forEach((r, i) => r.forEach((id, t) => BERTH[n][id] = { b: 10 + i, r: 0, t, prev: r[t - 1] || null })); }
 /* bloc, kind, own tree row, capital */
 const LAND = {

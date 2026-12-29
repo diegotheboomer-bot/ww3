@@ -1,15 +1,17 @@
 /* Fight rules. Pure functions, no drawing. One round is one exchange of fire.
    Every class has firepower against troops, armour and aircraft; everything else follows from this table. */
+/* HPX: shown HP and damage are the battle values times 50 (a fighter shows about 1,000 HP and 250 damage to planes) */
+const HPX = 50;
 const CLASS = {
   inf: { name: 'Infantry', kind: 'people', hp: 15, atk: { people: 3, armour: 1.5, planes: .4 }, tip: 'Cheap. Hold cities and mountains.' },
   at: { name: 'Missile teams', kind: 'people', hp: 13, atk: { people: 1, armour: 16, planes: 0 }, tip: 'Kill armour. Weak against infantry.' },
   tank: { name: 'Armour', kind: 'armour', hp: 36, atk: { people: 6, armour: 5, planes: 0 }, tip: 'Crushes troops. Fears missiles and drones.' },
   art: { name: 'Artillery', kind: 'people', hp: 11, atk: { people: 8, armour: 2.5, planes: 0 }, tip: 'Shreds troops from far away.' },
   aa: { name: 'Air defence', kind: 'people', hp: 15, atk: { people: .6, armour: 1, planes: 17 }, tip: 'Downs aircraft. Shoots down incoming strikes.' },
-  ftr: { name: 'Fighters', kind: 'planes', hp: 20, atk: { people: 1.5, armour: 1, planes: 8 }, tip: 'Clear the sky for everyone else.' },
+  ftr: { name: 'Fighters', kind: 'planes', hp: 20, atk: { people: 1.5, armour: 1, planes: 5 }, tip: 'Clear the sky for everyone else.' },
   bmb: { name: 'Strike aircraft', kind: 'planes', hp: 24, atk: { people: 8, armour: 8, planes: .5 }, tip: 'Hit anything on the ground. Need cover.' },
   drn: { name: 'Combat drones', kind: 'planes', hp: 9, atk: { people: 3.5, armour: 8, planes: 0 }, tip: 'Cheap armour hunters. Easy to shoot down.' },
-  car: { name: 'Cargo planes', kind: 'planes', hp: 22, atk: { people: 0, armour: 0, planes: 0 }, tip: 'Feed cut-off armies and forward airports.' },
+  car: { name: 'Cargo planes', kind: 'planes', hp: 80, atk: { people: 0, armour: 0, planes: 0 }, tip: 'Feed cut-off armies and forward airports.' },
   aew: { name: 'Radar planes', kind: 'planes', hp: 24, atk: { people: 0, armour: 0, planes: 0 }, tip: 'See far, and make fighters and air defence near them shoot better.' },
   ship: { name: 'Warships', kind: 'ships', sea: 1, hp: 60, atk: { ships: 9, subs: 8, people: 3, planes: 6 }, tip: 'Hold the sea, shoot down aircraft, shell the coast.' },
   sub: { name: 'Submarines', kind: 'subs', sea: 1, hp: 32, atk: { ships: 16, subs: 9 }, tip: 'Hidden until a ship or sub hunter gets close.' },
@@ -25,7 +27,7 @@ const STRIKE = {
 };
 const KINDS = { people: 'troops', armour: 'armour', planes: 'aircraft' }, SEAKINDS = { ships: 'ships', subs: 'submarines', planes: 'aircraft' };
 /* sub hunters hit harder below the water, one-way drone boats hit once and hard */
-const atkOf = (g, kind) => (CLASS[g.c].atk[kind] || 0) * (kind === 'subs' ? UNIT[g.id].asw || 1 : 1) * (UNIT[g.id].ram && kind === 'ships' ? 2 * UNIT[g.id].ram : 1);
+const atkOf = (g, kind) => (CLASS[g.c].atk[kind] || 0) * (UNIT[g.id].ax || 1) * (kind === 'subs' ? UNIT[g.id].asw || 1 : 1) * (UNIT[g.id].ram && kind === 'ships' ? 2 * UNIT[g.id].ram : 1);
 const GROUND = { plains: { name: 'Plains', cover: 0 }, hills: { name: 'Mountains', cover: .25 }, city: { name: 'City', cover: .35 } };
 const classOf = u => u.c;
 /* chance for one air defence unit to stop a weapon: missile-defence systems are far better against ballistic ones */
@@ -41,7 +43,7 @@ const Combat = {
   edge: (f, i) => (f.tac && f.tac[i] && TACTIC[f.tac[i]].beats === f.tac[1 - i] ? 1.3 : 1) * (f.mul ? f.mul[i] : 1),
   part: s => s.reduce((a, g) => a + g.hp, 0) / (s.reduce((a, g) => a + g.max, 0) || 1),
   /* side: [[unitId, count], ...] */
-  group: ([id, n]) => { const u = UNIT[id], c = classOf(u), k = u.q, hp = CLASS[c].hp * k; return { id, c, kind: CLASS[c].kind, k, unit: hp, hp: hp * n, max: hp * n, n0: n }; },
+  group: ([id, n]) => { const u = UNIT[id], c = classOf(u), k = u.q, hp = CLASS[c].hp * k * (u.hx || 1); return { id, c, kind: CLASS[c].kind, k, unit: hp, hp: hp * n, max: hp * n, n0: n }; },
   count: g => Math.ceil(g.hp / g.unit - 1e-6),
   alive: s => s.some(g => g.hp > 0),
   start(att, def, ground = 'plains', rnd = Math.random) { return { luck: [.86 + rnd() * .28, .86 + rnd() * .28], s: [att.map(Combat.group), def.map(Combat.group)], ground, round: 0, over: null }; },

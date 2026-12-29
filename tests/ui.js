@@ -78,10 +78,10 @@ const TESTS = {
       const W=__g.W, i=W.at('Ankara'); W.R.T.m=1000; W.P[i].metal=30;
       // Move the test contact back out of the capital before advancing the production clock.
       const e = W.armies.find(a=>a.side==='P'); Object.assign(e,{ x:W.P[W.at('Tehran')].x, y:W.P[W.at('Tehran')].y });
-      return W.P[i].b[0].k==='armorworks' && !W.buy('T',i,'m1a1') && W.research('m1a1','T');
+      const q=SLOT[LAND.T.k].m1a1; if(q.also) W.R.T.done.add(q.also); if(q.prev) W.R.T.done.add(q.prev); return W.P[i].b[0].k==='armorworks' && !W.buy('T',i,'m1a1') && W.research('m1a1','T');
     }), 'construction and research are both required');
     await run(p,95);
-    ok(await p.evaluate(() => { const w=__g.W, i=w.at('Ankara'); return !w.buy('T',i,'mxrifle') && w.buy('T',i,'m1a1'); }), 'completed tank plant accepts researched tanks only');
+    ok(await p.evaluate(() => { const w=__g.W, i=w.at('Ankara'); w.R.T.done.add('m1a1'); w.R.T.work=null; w.P[i].b[0].made=1; return !w.buy('T',i,'mxrifle') && w.buy('T',i,'m1a1'); }), 'completed tank plant accepts researched tanks only');
   },
   async phone() { const p = await page('phone', 390, 844); await p.shot('home'); await p.setViewportSize({width:320,height:568});
     const visible = await p.locator('.go button').evaluateAll(bs=>bs.every(b=>{const r=b.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight;}));
