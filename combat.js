@@ -38,6 +38,9 @@ const TACTIC = {
   flank: { name: 'Flank', beats: 'hold', what: 'Go around. Gets behind a dug-in enemy.' },
   hold: { name: 'Dig in', beats: 'push', what: 'Fight from cover. Stops a frontal push.' }
 };
+/* Signature: how much a unit draws fire (size, heat, radar). Fire goes to what it hurts and what stands out, not to whatever has the most HP, so cheap filler no longer soaks hits for a costly core (count only counts as its square root). */
+const SIG = { inf: 1, at: 1, art: 2, aa: 2.5, tank: 3, ftr: 3, bmb: 4, drn: 1.2, owa: 1, msl: 1, car: 5, aew: 5, ship: 5, sub: .6, usv: 1.5 };
+const MK = .6; // mission kill: a group below 60% of its health fires at half strength, so raids pay off without grinding it to zero
 const BREAK = .3; // a side falls back when this share of its strength is left
 const Combat = {
   edge: (f, i) => (f.tac && f.tac[i] && TACTIC[f.tac[i]].beats === f.tac[1 - i] ? 1.3 : 1) * (f.mul ? f.mul[i] : 1),
@@ -51,8 +54,8 @@ const Combat = {
   round(f, rnd = Math.random) {
     if (f.over !== null) return []; const shots = [], pend = []; f.round++;
     for (const i of [0, 1]) for (const g of f.s[i]) {
-      if (g.hp <= 0) continue; const T = f.s[1 - i].filter(t => t.hp > 0), w = T.map(t => atkOf(g, t.kind) ** 2 * t.hp), W = w.reduce((a, b) => a + b, 0); if (!W) continue;
-      T.forEach((t, j) => { const cover = i === 0 && t.kind !== 'planes' ? 1 - GROUND[f.ground].cover : 1, d = atkOf(g, t.kind) * g.k * Combat.count(g) * w[j] / W * .26 * cover * f.luck[i] * Combat.edge(f, i) * (.85 + rnd() * .3); if (d > .05) { shots.push({ side: i, g, t, d, strong: atkOf(g, t.kind) >= 5, weak: atkOf(g, t.kind) <= 1.5 }); pend.push([t, d]); } });
+      if (g.hp <= 0) continue; const T = f.s[1 - i].filter(t => t.hp > 0), w = T.map(t => atkOf(g, t.kind) ** 2 * (SIG[UNIT[t.id].c] || 1) * Math.sqrt(Combat.count(t))), W = w.reduce((a, b) => a + b, 0); if (!W) continue;
+      T.forEach((t, j) => { const cover = i === 0 && t.kind !== 'planes' ? 1 - GROUND[f.ground].cover : 1, d = atkOf(g, t.kind) * g.k * Combat.count(g) * w[j] / W * .26 * (g.hp < g.max * MK ? .5 : 1) * cover * f.luck[i] * Combat.edge(f, i) * (.85 + rnd() * .3); if (d > .05) { shots.push({ side: i, g, t, d, strong: atkOf(g, t.kind) >= 5, weak: atkOf(g, t.kind) <= 1.5 }); pend.push([t, d]); } });
       if (UNIT[g.id].ram) pend.push([g, g.unit * Math.max(1, Combat.count(g) * .5)]); // a boat that rams is gone
     }
     pend.forEach(([t, d]) => t.hp = Math.max(0, t.hp - d)); const a = Combat.part(f.s[0]) > BREAK, d = Combat.part(f.s[1]) > BREAK;
