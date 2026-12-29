@@ -427,3 +427,8 @@ body:has(#tree:not([hidden])) :is(#flights,#airfields),body:has(#fights:not([hid
 /* while a battle is open, messages move to the bottom so they never cover its title or close button */
 body:has(#fight:not([hidden])) #toast{top:auto;bottom:24px}
 #rs .rt{display:block;margin:4px 0;font:600 13px var(--f);color:#e9d3a2}
+/* cross-line requirement wire: dashed gold, solid blue once met */
+#tree .wires .need{stroke:#c9a35e;stroke-dasharray:5 5}
+/* no double-tap zoom on phones; pinch still works */
+html,body{touch-action:manipulation}
+@media(max-width:860px){#tree .nd b{font-size:12px}#tree .nd small{font-size:11px}#tree .nd i{inset:8px 10px 38px}}
