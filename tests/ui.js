@@ -150,7 +150,7 @@ const TESTS = {
     await p.waitForTimeout(150);
     await p.mouse.click(province[0],province[1]);
     ok(await p.evaluate(i => __g.W.air.some(f=>f.s==='U' && f.T.p===i && !f.T.b),province[2]), 'clicking a flying group reroutes it to the province centre');
-    await run(p,35);
+    await p.evaluate(i => { for (let k = 0; k < 4e4 && !__g.W.air.some(f => f.s === 'U' && f.st === 'back'); k++) __g.W.tick(.05); }, province[2]);
     ok(await p.evaluate(([,,i,hp])=>!__g.W.P[i].b.length || __g.W.P[i].b[0].hp<hp,province), 'province strike damages buildings without a troop target');
     // The flight panel closes on its own if the aircraft have already landed.
     await p.keyboard.press('Escape');

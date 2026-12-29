@@ -432,3 +432,5 @@ body:has(#fight:not([hidden])) #toast{top:auto;bottom:24px}
 /* no double-tap zoom on phones; pinch still works */
 html,body{touch-action:manipulation}
 @media(max-width:860px){#tree .nd b{font-size:12px}#tree .nd small{font-size:11px}#tree .nd i{inset:8px 10px 38px}}
+/* smaller, more true-to-scale models on the map (owner: "more realistic and smaller") */
+#armies .army .im{scale:.68;transform-origin:50% 100%}

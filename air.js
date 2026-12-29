@@ -3,7 +3,7 @@
 (() => {
   const W = World, hyp = Math.hypot, rnd = Math.random, ROOM = 12, near2 = (a, b) => hyp(a.x - b.x, a.y - b.y); let nid = 1;
   const clear = W.clear = () => { W.air = []; W.cars = []; W.sams = []; W.fpv = []; W.eyes = []; }; clear();
-  const P = () => W.P, fast = u => u.c === 'ftr' ? 122 : u.c === 'drn' ? 64 : u.c === 'car' || u.c === 'aew' ? 84 : HEAVY[u.id] ? 94 : 110;
+  const P = () => W.P, fast = u => (u.c === 'ftr' ? 1.25 : u.c === 'drn' ? .4 : u.c === 'car' || u.c === 'aew' ? .8 : HEAVY[u.id] ? .95 : 1.1); // km per second at 1x: jets about 4x a tank column, on the long-war clock
   /* how hard one aircraft hits the ground */
   const bomb = u => (HEAVY[u.id] ? 46 : u.c === 'bmb' ? 25 : u.c === 'drn' ? 15 : 12) * u.q;
 
@@ -65,9 +65,9 @@
   const steer = (f, x, y, dt, v) => { const w = Math.atan2(y - f.y, x - f.x), d = Math.atan2(Math.sin(w - f.h), Math.cos(w - f.h)), r = 2.4 * dt * (hyp(x - f.x, y - f.y) < 60 ? 1.7 : 1); f.bank = Math.max(-1, Math.min(1, d * 2)); f.h += Math.max(-r, Math.min(r, d)); f.x += Math.cos(f.h) * v * dt; f.y += Math.sin(f.h) * v * dt; };
   function fly(f, dt) {
     if (f.gone) return; f.up += dt; if (f.up < 0) return; f.t += dt; f.age = (f.age || 0) + dt; const v = fast(f.u) / W.kmPerUnit(f.y) * Math.min(1, .25 + f.up * .5), T = f.T; if (T.convoy && !T.convoy.gone) { T.x = T.convoy.x; T.y = T.convoy.y; } if (T.a && !T.a.dead) { T.x = T.a.x; T.y = T.a.y; }
-    if (f.st === 'go' && (f.age > 300 || ((T.a || T.convoy) && !W.inRange({ x: f.x0, y: f.y0 }, f.u.id, T.x, T.y)))) f.st = 'back';
+    if (f.st === 'go' && (f.age > 3e4 || ((T.a || T.convoy) && !W.inRange({ x: f.x0, y: f.y0 }, f.u.id, T.x, T.y)))) f.st = 'back';
     if (f.st === 'go') { steer(f, T.x, T.y, dt, v); if (hyp(T.x - f.x, T.y - f.y) < (f.k === 'cap' ? 20 : 5)) { if (f.k === 'strike') { hitGround(f); f.st = 'back'; } else if (f.k === 'drop') { if (!T.a.dead) { T.a.fed = 30; T.a.dry = 0; W.on('fed', { s: f.s, a: T.a }); } f.st = 'back'; } else if (f.k === 'haul') { if (P().some(p => p.o === f.s && p.b.includes(T.b2))) { T.b2.sup = 60; W.on('supplied', { s: f.s, b: T.b2 }); } f.st = 'back'; } else { f.st = 'on'; f.t = 0; } } return; }
-    if (f.st === 'on') { const e = f.foe; if (e && e.n > 0 && hyp(e.x - T.x, e.y - T.y) < 210) steer(f, e.x, e.y, dt, v); else { const a = Math.atan2(f.y - T.y, f.x - T.x) + .7; steer(f, T.x + Math.cos(a) * 58, T.y + Math.sin(a) * 58, dt, v * .75); } if (f.age >= 300 || f.t > (f.u.radar ? 200 : 40)) f.st = 'back'; return; }
+    if (f.st === 'on') { const e = f.foe; if (e && e.n > 0 && hyp(e.x - T.x, e.y - T.y) < 210) steer(f, e.x, e.y, dt, v); else { const a = Math.atan2(f.y - T.y, f.x - T.x) + .7; steer(f, T.x + Math.cos(a) * 58, T.y + Math.sin(a) * 58, dt, v * .75); } if (f.age >= 3e4 || f.t > (f.u.radar ? 14400 : 3600)) f.st = 'back'; return; }
     /* home, or the nearest airport still ours */
     let own = P().some(p => p.o === f.s && p.b.includes(f.home)); if (!own) { const q = closest(W.fields(f.s, 1).filter(q => held(q.b) < ROOM), f.x, f.y); if (!q) { f.gone = 1; W.R[f.s].loss += f.n; return W.on('grounded', { s: f.s, n: f.n }); } f.home = q.b; }
     const [x, y] = place(f.home), d = hyp(x - f.x, y - f.y); f.down = d < 60 ? d / 60 : 1; steer(f, x, y, dt, v * (d < 60 ? .45 + .55 * d / 60 : 1)); if (d < 5) { f.gone = 1; land(f.home, f.u.id, f.n, f.k === 'ferry' ? 4 : 22 / (kind(f.s).air || 1)); }
