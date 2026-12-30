@@ -156,8 +156,8 @@
   /* Two looks made from the same satellite picture, once per tile. night: the operations room map, near-black sea and graphite land, so city lights, flames and red countries stand out.
      day: water in one calm blue, land in a few warm paper tones. */
   let theme = 'night', ground = null; try { if (localStorage.getItem('iron-meridian-map') === 'day') theme = 'day'; } catch { }
-  function mapStyle(img) {
-    const c = document.createElement('canvas'), night = theme === 'night'; c.width = img.naturalWidth; c.height = img.naturalHeight; c._t = theme;
+  function mapStyle(img, night = theme === 'night') {
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c._t = night ? 'night' : 'day';
     const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
     try {
       const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
@@ -914,24 +914,19 @@
     menu._w = w + 'x' + h; c.width = w * d; c.height = h * d;
     const q = c.getContext('2d'), scale = Math.max(w / W.w, h / W.h), [cx, cy] = W.xy(29, 42);
     const x = Math.max(w - W.w * scale, Math.min(0, w * .68 - cx * scale)), y = Math.max(h - W.h * scale, Math.min(0, h * .44 - cy * scale));
-    q.scale(d, d); q.drawImage(base, x, y, W.w * scale, W.h * scale);
-    q.fillStyle = '#06192552'; q.fillRect(0, 0, w, h);
-    q.fillStyle = '#b3e4ed1c';
-    for (let i = x % 80; i < w; i += 80) q.fillRect(i, 0, 1, h);
-    for (let i = y % 80; i < h; i += 80) q.fillRect(0, i, w, 1);
-    q.font = 'bold 13px monospace'; q.shadowColor = '#00101a'; q.shadowBlur = 5;
-    for (const s of ['U','E','R','C','T','I','P','J','K']) {
-      const p = P[W.at(CAPITAL[s])], X = p.x * scale + x, Y = p.y * scale + y;
-      if (X < 12 || Y < 14 || X > w - 12 || Y > h - 14 || (X < .54 * w && Y < .52 * h && w > 860)) continue;
-      q.strokeStyle = q.fillStyle = LAND[s].bloc === 'W' ? '#85e3ff' : '#ff9878';
-      q.beginPath(); q.arc(X, Y, 10, 0, Math.PI * 2); q.stroke(); q.fillRect(X - 3, Y - 3, 6, 6);
-      q.fillStyle = '#fff'; const label = p.n.toUpperCase(), width = q.measureText(label).width; q.fillText(label, X + 16 + width > w ? X - width - 16 : X + 16, Y + 5);
-    }
+    /* the title picture: the night map with its city lights, and F-22s crossing it on full burner */
+    if (ground?._t !== 'night') ground = mapStyle(base, true); q.scale(d, d); q.drawImage(ground, x, y, W.w * scale, W.h * scale);
+    q.save(); q.translate(x, y); q.scale(scale, scale); q.strokeStyle = '#8fb4c455'; q.lineWidth = 1 / scale; q.stroke(landP); q.restore();
+    q.save(); q.globalCompositeOperation = 'lighter'; P.forEach((p, i) => { const s = (p.t === 'city' ? 46 : 20) * Math.max(1, scale * 1.4); q.globalAlpha = p.t === 'city' ? 1 : .7; q.drawImage(lamp(i), p.x * scale + x - s / 2, p.y * scale + y - s / 2, s, s); }); q.restore();
+    const im = new Image(); im.onload = () => { const L = w > 860 ? Math.min(250, w * .19) : w * .34, h0 = -.42, c0 = Math.cos(h0), s0 = Math.sin(h0), X0 = w > 860 ? w * .8 : w * .74, Y0 = w > 860 ? h * .3 : h * .16;
+      for (const [b, e, k] of w > 860 ? [[-1.25, -.95, .78], [-.95, .8, .8], [0, 0, 1]] : [[-1.1, -.5, .8], [0, 0, 1]]) { const X = X0 + (b * c0 - e * s0) * L, Y = Y0 + (b * s0 + e * c0) * L, l = L * k; q.save(); q.translate(X, Y); q.rotate(h0);
+        for (const o of [-1, 1]) { const g = q.createLinearGradient(-l * .7, 0, -l * 4.5, 0); g.addColorStop(0, '#dfeaf000'); g.addColorStop(.12, '#dfeaf04d'); g.addColorStop(1, '#dfeaf000'); q.fillStyle = g; q.beginPath(); q.moveTo(-l * .7, o * l * .05); q.lineTo(-l * 4.5, o * l * .05 - l * .07); q.lineTo(-l * 4.5, o * l * .05 + l * .07); q.fill(); }
+        Fx.flame(q, UNIT.f22, l, k * 7, 1); q.shadowColor = '#000c'; q.shadowBlur = l * .1; q.shadowOffsetX = l * .1; q.shadowOffsetY = l * .16; const H = l * im.naturalHeight / im.naturalWidth; q.drawImage(im, -l / 2, -H / 2, l, H); q.restore(); } }; im.src = Sprites.src('f22', 't');
   }
   const force_ = s => W.armies.filter(a => a.side === s).reduce((t, a) => t + W.size(a), 0), planes = s => ['ftr', 'bmb', 'drn', 'car', 'aew'].reduce((t, c) => t + W.count(s, c), 0), cities = s => P.filter(p => p.o === s && p.t === 'city').length;
   function menuOpen(at) {
     if (at) step = at; menu.hidden = false; menu.dataset.step = step; $('#toast').innerHTML = ''; const l = level(acc.xp), a = need(l - 1), b = need(l), q = (acc.xp - a) / (b - a), day = Math.floor((9 + W.t * 24 / DAY) / 24) + 1, box_ = $('#mBar'), back = t => `<button class="x bk" data-to="${t}" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>`; let h = '';
-    if (step === 'home') h = `<div class="acc"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="v" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${Math.max(1, q * 100).toFixed(1)} 200" transform="rotate(-90 50 50)"/></svg><div class="pvLv"><small>Level</small><b>${l}</b></div><div class="who"><b>${rank(l)}</b><span>${num(b - acc.xp)} points to level ${l + 1}</span></div><dl><div><dt>Wars won</dt><dd>${acc.won}</dd></div><div><dt>Battles won</dt><dd>${acc.fight}</dd></div><div><dt>Places taken</dt><dd>${acc.city}</dd></div><div><dt>Aircraft downed</dt><dd>${acc.down}</dd></div></dl></div><div class="go">${live && !W.won ? `<button class="main" data-resume>Continue as ${SIDE[me].name}, day ${day}</button><button data-to="world">Join new game</button>` : '<button class="main" data-to="world">Join new game</button>'}<button data-help>How to play</button></div>`;
+    if (step === 'home') h = `<div class="acc"><div class="who"><b>${rank(l)}</b><i class="xp"><u style="width:${Math.max(2, q * 100).toFixed(1)}%"></u></i><span>Level ${l}, ${num(b - acc.xp)} points to level ${l + 1}</span></div><dl><div><dt>Wars won</dt><dd>${acc.won}</dd></div><div><dt>Battles won</dt><dd>${acc.fight}</dd></div><div><dt>Places taken</dt><dd>${acc.city}</dd></div><div><dt>Aircraft downed</dt><dd>${acc.down}</dd></div></dl></div><div class="go">${live && !W.won ? `<button class="main" data-resume>Continue as ${SIDE[me].name}, day ${day}</button><button data-to="world">Join new game</button>` : '<button class="main" data-to="world">Join new game</button>'}<button data-help>How to play</button></div>`;
     if (step === 'world') h = `${back('home')}<button class="wcard" data-to="land"><i></i><span class="wn">WW3</span><span class="wt">${ALL.length} countries · Single player · Peacetime start</span><span class="main">Join</span></button>`;
     if (step === 'land') { const k = LAND[cho].k; h = `<div class="pick_"><div class="ph">${back('world')}<h2>Pick your country</h2></div>${countryPicker()}</div><div class="ben"><div class="bh">${mark_(k)}<div><b>${SIDE[cho].name}</b><span>${start0[cho]}</span></div></div><details class="countryIntel"><summary>Forces &amp; perks</summary>${perks(k)}<div class="has">${[1, 4, 5, 10, 11, 9].flatMap(b => rowsOf(cho, b).map(x => x.at(-1)).slice(0, 1)).filter(Boolean).slice(0, 6).map(id => `<span><i ${img(id)}></i>${esc(UNIT[id].name)}</span>`).join('')}</div></details><button id="go" class="main">Lead ${the(cho)}</button></div>`; }
     menu.classList.toggle('testMode',testMode); put(box_, h); backdrop();

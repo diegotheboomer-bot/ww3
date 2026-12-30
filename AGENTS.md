@@ -234,3 +234,4 @@ Interface rules: works at 390, 768 and 1360 px wide with no sideways scrolling, 
 - Cyber: side panel, so the attack stays visible. `net(s)` draws the target from its real cities; `Fx.hack` runs the line on the map. Result text waits `Fx.HOP` seconds.
 - Airborne aircraft are drawn about twice as large as parked ones when zoomed in, so flames and bombs can be seen.
 - Everything respects `prefers-reduced-motion`. Screenshots: `docs/war-room/`.
+- Title screen: `backdrop()` paints the night map, city lights and F-22s from the real unit drawing with `Fx.flame`; your record and the buttons sit in one strip along the bottom. Styles are at the end of `app.css`.
