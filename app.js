@@ -155,7 +155,7 @@
   /* the order arrow: soft glow, colour that brightens toward the goal, chevrons that flow along it, a sharp head and a target ring */
   /* Two looks made from the same satellite picture, once per tile. night: the operations room map, near-black sea and graphite land, so city lights, flames and red countries stand out.
      day: water in one calm blue, land in a few warm paper tones. */
-  let theme = localStorage.getItem('iron-meridian-map') === 'day' ? 'day' : 'night', ground = null;
+  let theme = 'night', ground = null; try { if (localStorage.getItem('iron-meridian-map') === 'day') theme = 'day'; } catch { }
   function mapStyle(img) {
     const c = document.createElement('canvas'), night = theme === 'night'; c.width = img.naturalWidth; c.height = img.naturalHeight; c._t = theme;
     const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
