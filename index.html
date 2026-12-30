@@ -6,10 +6,10 @@
 <meta name="claude:search" content="Playable modern war strategy game in the browser. The player leads one of 53 countries on a real satellite map and takes land zone by zone by walking on it. Break a country's will to fight, then annex it or make it an ally. Run power, oil and chips, fly jets from airports, guard truck convoys from FPV drones with nets, launch satellites and missiles, hack grids, and research a military tree. Fictional war, similar in genre to Call of War.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="artifact-thumbnail" href="thumb.jpg">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700&family=Saira+Semi+Condensed:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=2612291559">
-<link rel="stylesheet" href="pages.css?v=2612291559">
-<link rel="stylesheet" href="app.css?v=2612291559">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700&family=Saira+Semi+Condensed:wght@500;600;700&family=Saira+Condensed:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="style.css?v=2612300330">
+<link rel="stylesheet" href="pages.css?v=2612300330">
+<link rel="stylesheet" href="app.css?v=2612300330">
 </head>
 <body>
 <canvas id="map" aria-label="World map"></canvas><canvas id="over" aria-hidden="true"></canvas>
@@ -22,7 +22,8 @@
 <div id="fx" aria-live="polite"></div>
 <div id="toast" aria-live="polite"></div>
 <div id="pos" aria-hidden="true"></div>
-<div id="zoom"><button data-z="1.4" aria-label="Zoom in">+</button><button data-z=".71" aria-label="Zoom out">−</button></div>
+<div id="zoom"><button data-z="1.4" aria-label="Zoom in">+</button><button data-z=".71" aria-label="Zoom out">−</button><button id="look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg></button></div>
+<button id="pod" aria-label="Show the target" hidden><canvas width="480" height="300"></canvas><b></b><span></span></button>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gOwn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5cb8f0"/><stop offset="1" stop-color="#1d5d8f"/></linearGradient><linearGradient id="gFoe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f27a68"/><stop offset="1" stop-color="#9c2b22"/></linearGradient><linearGradient id="gNeu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c79a52"/><stop offset="1" stop-color="#7a5520"/></linearGradient></defs></svg>
 <nav id="dock" aria-label="Commands"><i id="lens" aria-hidden="true"></i>
   <button data-go="troops"><svg viewBox="0 0 24 24"><path d="M3 5h18v4H3zM3 11h18v4H3zM3 17h12v3H3z"/></svg>Troops</button>
@@ -70,15 +71,16 @@
   <div id="lanes"></div>
   <section id="hero" aria-label="Unit"><button id="less" class="x" aria-label="Close details"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div class="pic"><img id="spin" alt=""><div id="plan" aria-hidden="true"></div></div><div id="panes" class="seg" role="group" aria-label="Picture"><button data-pane="art" class="on">Unit</button><button data-pane="profile">Side</button><button data-pane="overhead">Top</button><button data-pane="plan">Drawing</button></div><div id="facts"></div></section>
 </main>
-<script src="flags.js?v=2612291559"></script>
-<script src="units.js?v=2612291559"></script>
-<script src="economy.js?v=2612291559"></script>
-<script src="combat.js?v=2612291559"></script>
-<script src="sprites.js?v=2612291559"></script>
-<script src="scene.js?v=2612291559"></script>
-<script src="battle.js?v=2612291559"></script>
-<script src="world.js?v=2612291559"></script>
-<script src="air.js?v=2612291559"></script>
-<script src="app.js?v=2612291559"></script>
+<script src="flags.js?v=2612300330"></script>
+<script src="units.js?v=2612300330"></script>
+<script src="economy.js?v=2612300330"></script>
+<script src="combat.js?v=2612300330"></script>
+<script src="sprites.js?v=2612300330"></script>
+<script src="fx.js?v=2612300330"></script>
+<script src="scene.js?v=2612300330"></script>
+<script src="battle.js?v=2612300330"></script>
+<script src="world.js?v=2612300330"></script>
+<script src="air.js?v=2612300330"></script>
+<script src="app.js?v=2612300330"></script>
 </body>
 </html>
