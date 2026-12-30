@@ -28,6 +28,7 @@ Scripts are classic scripts that share one global scope. They load in this order
 | `economy.js` | Buildings (`BUILD`), prices, build times, starting buildings (`PLANTS`), starting armies (`START`), starting missiles (`STOCK`) |
 | `combat.js` | Fight rules (`CLASS`, `STRIKE`, `TACTIC`, `Combat`), who beats whom (`BEATS`, `FEARS`). Pure functions |
 | `sprites.js` | Loads the drawings in `art/`, smoke and explosions |
+| `fx.js` | Map effects, drawing only: afterburners, contrails, flares, bomb runs, targeting camera, order arrows, cyber attacks. Knows nothing about the rules; `app.js` calls it |
 | `scene.js` | Painted battle backdrops, drawn in code |
 | `battle.js` | `BattleView`: draws one fight from the side |
 | `world.js` | `World`: map zones, armies, routes, battles, economy, missiles, hacks, computer players, save and restore |
@@ -147,7 +148,7 @@ python3 draw.py f22 stp                       # writes out/f22-s.svg, -t.svg, -p
 
 Decisions the owner has already made. Do not undo them.
 
-- Modern, realistic, a serious war mood. An app, not a presentation: dark neutral liquid glass, soft gradients, detailed borders, smooth movement.
+- Modern, realistic, a serious war mood. An app, not a presentation: matte field console (olive-black panels, no glass, no glossy gradients), see "War room look" below, detailed borders, smooth movement.
 - Mostly 2D. No 3D engine, no live 3D renders.
 - Zoomed out shows only symbols, zoomed in shows the models (`NEAR` in `app.js`).
 - Army symbols: the branch silhouette on a blue tile (red for enemies, bronze for neutral) with the troop count in a white bubble on the corner. The owner tried a flat tag and asked to keep this one. Zooming between symbol and model fades (.35 s), never pops. The reach circle stays faint.
@@ -220,3 +221,17 @@ Interface rules: works at 390, 768 and 1360 px wide with no sideways scrolling, 
 - Research timer: the tree node and the detail panel show time left (`researchLeft`, `mmss`), updated live. Produce rows add the tier when two designs share a name (two "Rifle squad"s).
 - Power: building past your power shows a "Not enough power" alert naming the plants; the top chip says "build a power plant".
 - Building repair takes about 2 hours from 0 to 70 HP (was 78 s), so air raids on factories matter.
+
+## War room look (UI and 2D design)
+
+- Colours live in one `:root` block near the end of `app.css` ("field console"). Yellow `--acc` = you can press it or it is chosen. Red `--war` = war and nothing else. Blue = yours. `body.atwar` turns the header edge and panel tops red.
+- Map: `mapStyle` paints two looks from the same picture, `night` (default) and `day`; the moon button by the zoom switches, remembered in `localStorage` `iron-meridian-map`. Only the painted copy of a tile is kept in memory.
+- `tint(o)` decides country colour: you blue, anyone at war with you red, friends green, the rest uncoloured. Countries fighting somebody else only get red stripes.
+- City lights (`lights`, `lit`) go out while `fx.grid` runs: the capital and about 3 in 10 cities. It is a picture of the 30% rule, not a rule.
+- Order arrows (`Fx.axis`): blue = move, red = attack, dashed = not ordered yet, bars across it = travel time.
+- Afterburners: `Fx.AB` lists only jets that really have one, with nozzle positions read off the top drawings. A new jet with an afterburner needs a line there. On for take-off, scrambles, a missile on the tail and 14 s after bombs. Low flyers, propeller aircraft and helicopters leave no contrail (`LOW`, `jet`).
+- Bomb runs (`Fx.strike`, called on `bombed`): `STICK` bombers drop a long stick, `GUN` aircraft strafe, helicopters fire rockets, the rest drop guided bombs. The damage already happened in the world; the picture lands 1 to 3 s later. Your own strikes open the targeting camera (`#pod`), tap it to go there. Fall times and bomb counts are for looks, not real figures.
+- Cyber: side panel, so the attack stays visible. `net(s)` draws the target from its real cities; `Fx.hack` runs the line on the map. Result text waits `Fx.HOP` seconds.
+- Airborne aircraft are drawn about twice as large as parked ones when zoomed in, so flames and bombs can be seen.
+- Everything respects `prefers-reduced-motion`. Screenshots: `docs/war-room/`.
+- Title screen: `backdrop()` paints the night map, city lights and F-22s from the real unit drawing with `Fx.flame`; your record and the buttons sit in one strip along the bottom. Styles are at the end of `app.css`.
